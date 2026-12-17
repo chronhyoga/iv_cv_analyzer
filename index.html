@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IV / CV 分析器 v15</title>
+<style>
+:root{--canvas:#eef1f5;--panel:#fff;--ink:#1c2433;--mut:#667085;--line:#dfe3ea;--soft:#f6f8fb;--navy:#16223a;--navy2:#22314f;--amber:#f2b632;--pri:#2456c8;--bad:#b42318;--warn:#b54708;--acc:#2456c8;--ok:#15803d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--canvas);color:var(--ink);font-size:14px;font-feature-settings:"calt" 0;line-height:1.45}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+/* 側欄 */
+.side{background:var(--navy);color:#c8d2e3;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px;gap:14px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:0 4px}
+.logo{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 50%,transparent 0 9px,var(--amber) 9px 11px,transparent 11px),conic-gradient(from 0deg,#3d5a8f,#5e7fb8,#3d5a8f);position:relative;flex:none}
+.logo::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);width:8px;height:3px;background:var(--navy)}
+.brand .name{color:#fff;font-weight:700;font-size:15.5px;letter-spacing:.2px}
+.brand .ver{font-size:11.5px;color:#8e9bb5}
+.act{display:flex;gap:6px}.act label{flex:1}.act label button{width:100%}
+#tabs{display:flex;flex-direction:column;gap:2px;margin:0}
+.navh{font-size:11.5px;color:#7d8aa6;padding:10px 10px 4px;letter-spacing:.5px}
+#tabs button{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-areas:"t c" "d d";padding:7px 10px 7px 12px;border-radius:8px;border-left:3px solid transparent;color:#c8d2e3}
+#tabs button:hover{background:var(--navy2)}
+#tabs button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#tabs button.on{background:#25365a;border-left-color:var(--amber);color:#fff}
+#tabs .t{grid-area:t;font-weight:650;font-size:14px}
+#tabs .d{grid-area:d;font-size:11.5px;color:#8e9bb5;margin-top:1px}
+#tabs button.on .d{color:#b9c5dc}
+#tabs .cnt{grid-area:c;font-size:11px;color:#c8d2e3;background:#2d3f63;border-radius:9px;padding:0 7px;line-height:18px;align-self:center}
+#tabs .cnt:empty{display:none}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;border-top:1px solid #2a3a5a;padding-top:12px}
+.st{font-size:12px;color:#8e9bb5}
+.files{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:#a9b5cb;max-height:140px;overflow:auto}
+.files span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw2{color:#dfe6f2;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.sw2 input{position:absolute;opacity:0;width:1px;height:1px}
+.tog{width:30px;height:17px;border-radius:9px;background:#3a4b6d;position:relative;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.sw2 input:checked+.tog{background:var(--amber)}.sw2 input:checked+.tog::after{left:15px}
+.sw2 input:focus-visible+.tog{outline:2px solid #fff;outline-offset:2px}
+/* 主區 */
+.wrap{padding:18px 22px 40px;max-width:1680px;min-width:0}
+.pghead{margin:2px 0 14px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.acts{display:flex}.pgact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pgact::before{content:"下載";font-size:12px;color:var(--mut);margin-right:2px}
+.pghead h1{font-size:21px;margin:0;font-weight:700;color:#141c2b}
+.pghead p{margin:3px 0 0;color:var(--mut);font-size:13px;max-width:80ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.card h3{font-size:14.5px;margin:0 0 10px;color:#22304a;font-weight:700}
+.card h3 .sub{font-weight:400;color:var(--mut);font-size:12.5px;margin-left:8px}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h3{margin:0}
+details.fold>summary::before{content:"";width:7px;height:7px;border-right:2px solid #667085;border-bottom:2px solid #667085;transform:rotate(-45deg);transition:transform .15s;align-self:center;margin-right:2px}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+details.fold[open]>summary{margin-bottom:10px}
+.hint{font-size:12px;color:var(--mut)}
+.cardhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.cardhead h3{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:6px}
+.note{font-size:12px;color:var(--mut);line-height:1.65}
+/* 控制區 */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.cg{border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px;margin:0;background:var(--soft);min-width:0}
+.cg legend{font-size:12px;color:#4a5872;font-weight:650;padding:0 6px;margin-left:-4px}
+.cgb{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end}
+.cg.out{margin-left:auto;background:#fff}
+.cg.out .cgb{gap:6px}
+label.f{display:flex;flex-direction:column;gap:3px}
+label.f .k{font-size:12px;color:#4a5872}
+label.f .v{display:flex;align-items:center;gap:5px;font-size:13px;color:#344054;white-space:nowrap}
+label.f.inl{flex-direction:row;align-items:center;gap:6px}
+label[title]>.k::after{content:"?";display:inline-block;width:13px;height:13px;line-height:13px;margin-left:4px;border-radius:50%;background:#dfe5f0;color:#4a5872;font-size:10px;text-align:center;font-weight:700;vertical-align:1px;cursor:help}
+label.ck{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding-bottom:5px;white-space:nowrap}
+label.ck input{margin:0;accent-color:var(--pri);width:15px;height:15px}
+label.ck[title]::after{content:"?";display:inline-block;width:13px;height:13px;line-height:13px;border-radius:50%;background:#dfe5f0;color:#4a5872;font-size:10px;text-align:center;font-weight:700;cursor:help}
+.side label.ck[title]::after{display:none}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer}
+button:hover{border-color:#b8c1d1;background:#f8fafc}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+button.primary:hover{background:#1d47a8}
+button.quiet{background:transparent;color:#c8d2e3;border-color:#33456a}
+button.quiet:hover{background:var(--navy2);color:#fff}
+button.ghost{background:#fff}
+button.xl,#vXlsx{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important;font-weight:600}
+button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+input[type=text],input[type=number],select{font:inherit;padding:4px 7px;border:1px solid #cfd5df;border-radius:7px;font-size:13px;background:#fff;color:var(--ink);height:29px}
+input[type=number]{width:84px}
+input::placeholder{color:#a3acbb}
+/* 表格 */
+table{border-collapse:collapse;font-size:12.5px;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid #edf0f4;padding:5px 8px;text-align:right;white-space:nowrap}
+th{background:#f3f5f9;position:sticky;top:0;z-index:1;color:#3b4862;font-weight:650}
+tbody tr:hover td,tr:hover>td{background:#f7f9fd}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+.tw{overflow:auto;max-height:460px;border:1px solid #e6e9ef;border-radius:9px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:1100px){.g2{grid-template-columns:1fr}}
+.chart{min-width:0}
+.badge{display:inline-block;border-radius:10px;padding:0 7px;font-size:11.5px;line-height:18px}
+.b-iv{background:#e0eaff;color:#1d4ed8}.b-vd{background:#fef0c7;color:#93370d}.b-cv{background:#dcfae6;color:#067647}.b-x{background:#f2f4f7;color:#475467}
+.bad{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:600}
+.flag{color:var(--bad);font-size:12px}
+.sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.grp input[type=text]{width:58px;text-align:right;height:26px}
+.grp select{height:26px;padding:1px 5px}
+.grp input[type=color]{width:34px;height:24px;padding:1px 2px;border:1px solid #cfd5df;border-radius:6px;background:#fff;cursor:pointer;vertical-align:middle}
+.grp .cdef{outline:1px dashed #98a2b3;outline-offset:1px}
+.grp button.del{padding:1px 8px;font-size:12px;color:#b42318;border-color:#f3c7c3;background:#fff}
+.grp button.del:hover{background:#fef3f2}
+.grpbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px}
+.grpbar button{padding:3px 10px;font-size:12.5px}
+.grpbar .undo{background:#fffaeb;border:1px solid #fedf89;border-radius:8px;padding:3px 10px;font-size:12.5px;color:#7a2e0e;display:flex;gap:8px;align-items:center}
+.grpbar .undo button{padding:1px 8px;font-size:12px}
+.warnbox{background:#fffaeb;border:1px solid #fedf89;border-left:4px solid #f5a524;border-radius:8px;padding:8px 12px;font-size:12.5px;color:#7a2e0e;margin-top:10px;line-height:1.65}
+body.over .app{outline:3px dashed var(--pri);outline-offset:-6px}
+.selbar{background:var(--soft);border:1px solid #e6e9ef;border-radius:10px;padding:8px 12px;gap:6px 8px}
+.selbar button{padding:2px 10px;font-size:12.5px}
+.selbar .die{white-space:nowrap;font-size:12.5px;cursor:pointer;background:#fff;border:1px solid #e3e7ee;border-radius:14px;padding:1px 8px 1px 5px;display:inline-flex;align-items:center}
+.selbar .die:has(input:not(:checked)){color:#98a2b3;background:transparent}
+.selbar .die input{margin:0 4px 0 0;accent-color:var(--pri)}
+.axc{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--mut);margin:6px 0 2px;padding:5px 10px;background:var(--soft);border:1px solid #e6e9ef;border-radius:9px}
+.axc b{color:#3b4862;font-size:12.5px}
+.axc input{width:64px;padding:2px 5px;font-size:12px;height:25px}
+.axc button{padding:1px 9px;font-size:12px}
+.axc .sep{width:1px;height:16px;background:#d0d5dd;margin:0 2px}
+/* 空狀態 */
+#empty{display:block}#empty[hidden]{display:none}
+.dropzone{border:2px dashed #b8c3d6;border-radius:16px;background:#fff;padding:48px 32px;text-align:center;max-width:760px;margin:30px auto}
+.dropzone h2{margin:14px 0 4px;font-size:20px}
+.dropzone p{color:var(--mut);margin:0 0 22px}
+.wafer{width:96px;height:96px;margin:0 auto;border-radius:50%;border:2px solid #9fb0cc;background-image:linear-gradient(#d5deec 1px,transparent 1px),linear-gradient(90deg,#d5deec 1px,transparent 1px);background-size:12px 12px;background-position:center;position:relative}
+.wafer::after{content:"";position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:16px;height:4px;background:#fff}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:left;max-width:640px}
+.steps li{counter-increment:s;background:var(--soft);border-radius:10px;padding:10px 12px 12px;font-size:12.5px;color:#4a5872}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:11.5px;font-weight:700;margin-right:6px}
+.steps b{color:var(--ink);font-size:13.5px}
+.steps li b{display:inline}.steps li span{display:block;margin-top:4px}
+@media (max-width:900px){
+ .app{grid-template-columns:1fr}
+ .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+ #tabs{flex-direction:row;flex-wrap:wrap}.navh,#tabs .d{display:none}
+ .foot{margin-top:0;border-top:0;padding-top:0;flex-direction:row;align-items:center}.files{display:none}
+ .steps{grid-template-columns:1fr}
+}
+#t-help .card{max-width:960px;font-size:13.5px;line-height:1.75}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body id="drop">
+<div class="app">
+<aside class="side">
+ <div class="brand"><div class="logo" aria-hidden="true"></div><div><div class="name">IV / CV 分析器</div><div class="ver">v15</div></div></div>
+ <div class="act">
+  <label><button id="bLoad" class="primary">＋ 載入 CSV</button><input type="file" id="file" accept=".csv,.txt" multiple hidden></label>
+  <button id="bClear" class="quiet">清除全部</button>
+ </div>
+ <nav id="tabs">
+  <div class="navh">曲線</div>
+  <button data-t="idvg" class="on"><span class="t">Id–Vg</span><span class="d">Vt、SS、gm、Body effect</span><span class="cnt" data-c="idvg"></span></button>
+  <button data-t="idvd"><span class="t">Id–Vd</span><span class="d">崩潰、Punch-through、漏電</span><span class="cnt" data-c="idvd"></span></button>
+  <button data-t="cv"><span class="t">C–V</span><span class="d">CET、V<sub>FB</sub>、摻雜濃度</span><span class="cnt" data-c="cv"></span></button>
+  <div class="navh">統計</div>
+  <button data-t="vbd"><span class="t">崩潰電壓</span><span class="d">箱形圖、常態圖、Wafer map</span></button>
+  <button data-t="leak"><span class="t">漏電流</span><span class="d">箱形圖、常態圖、Wafer map</span></button>
+  <div class="navh"></div>
+  <button data-t="help"><span class="t">說明</span><span class="d">格式、萃取方法、操作</span></button>
+ </nav>
+ <div class="foot">
+  <label class="ck sw2" title="放大標題/座標軸/刻度字體、加粗線條與資料點、改用高飽和度色盤;畫面與下載的 PNG 同步套用"><input type="checkbox" id="pptOn"><span class="tog" aria-hidden="true"></span>簡報(PPT)風格圖表</label>
+  <div class="st" id="st"></div>
+  <button id="bMemReset" class="quiet" title="清除這個瀏覽器記住的設定:元件 W/L、正規化、item 顏色、座標軸範圍、規格界限、PPT 開關等">清除本機記憶</button>
+  <div class="files" id="fileList"></div>
+ </div>
+</aside>
+<main class="wrap">
+ <div class="pghead"><div><h1 id="pgT"></h1><p id="pgD"></p></div><div class="acts"><div class="pgact" data-tab="idvg"><button class="ghost" id="vDl1">log 圖 PNG</button><button class="ghost" id="vDl2">線性圖 PNG</button><button class="ghost" id="vExp">結果 CSV</button><button class="xl" id="vXlsx" style="background:#16a34a;color:#fff;border-color:#16a34a" title="各 item 統計、各曲線萃取結果、Body effect、分析設定,一個 Excel 檔多個工作表">匯出 Excel</button></div><div class="pgact" data-tab="idvd"><button class="ghost" id="dDl">log 圖 PNG</button><button class="ghost" id="dDl2">die map PNG</button><button class="ghost" id="dExp">結果 CSV</button></div><div class="pgact" data-tab="vbd"><button class="ghost" id="bdDl1">箱形圖 PNG</button><button class="ghost" id="bdDl2">常態圖 PNG</button><button class="ghost" id="bdExp">統計 CSV</button></div><div class="pgact" data-tab="leak"><button class="ghost" id="lkDl1">箱形圖 PNG</button><button class="ghost" id="lkDl2">常態圖 PNG</button><button class="ghost" id="lkExp">統計 CSV</button></div><div class="pgact" data-tab="cv"><button class="ghost" id="cDl1">C–V PNG</button><button class="ghost" id="cDl2">1/C² PNG</button><button class="ghost" id="cExp">結果 CSV</button></div></div></div>
+ <div id="empty" hidden>
+  <div class="dropzone" id="dzBig">
+   <div class="wafer" aria-hidden="true"></div>
+   <h2>把量測 CSV 拖進來</h2>
+   <p>或按 <button class="primary" onclick="$('file').click()">載入 CSV</button>,可一次選多個檔案。</p>
+   <p class="hint" style="margin:-10px 0 18px">檔案只在你的瀏覽器裡處理,不會上傳到任何伺服器。</p>
+   <ol class="steps"><li><b>載入</b><span>Id–Vg、Id–Vd、C–V 曲線會自動分類到對應分頁。</span></li><li><b>確認元件</b><span>檢查 W / L、類型,勾選要分析的 item。</span></li><li><b>調整條件</b><span>設定判定電流、Vt 方法等,圖與表即時更新。</span></li></ol>
+  </div>
+ </div>
+<details class="card fold" id="grpCard" open>
+  <summary><h3 id="grpTitle">元件</h3><span class="hint" id="grpSum"></span></summary>
+  <div class="grpbar" id="grpBar"><button id="gAdd" class="primary" title="載入更多 CSV,新的 item 會加到下表">＋ 新增 item(載入 CSV)</button><button id="gDelOff" title="把下表中沒勾選的 item 從資料中移除">刪除未勾選的 item</button><button id="gColReset" title="這一類曲線的 item 顏色全部還原為預設">顏色全部還原</button><span class="undo" id="gUndo" hidden></span></div>
+  <div class="tw" style="max-height:300px" id="grpTbl"></div>
+  <div class="note" id="grpNote"></div>
+ </details>
+
+ <!-- Id-Vg -->
+ <div id="t-idvg">
+  <div class="card">
+   <div class="ctl"><fieldset class="cg"><legend>萃取條件</legend><div class="cgb"><label class="f"><span class="k">Vt 方法</span><span class="v"><select id="vMeth"><option value="cc">定電流</option><option value="elr">最大 gm 外插(ELR)</option></select></span></label><label class="f"><span class="k">定電流 I₀</span><span class="v"><input type="number" id="vI0" value="0.1" step="0.01"> µA × W/L</span></label><label class="f" title="ELR 外插值減 Vd/2"><span class="k">Vd(ELR 修正)</span><span class="v"><input type="number" id="vVd" value="0.1" step="0.05"> V</span></label><label class="f"><span class="k">Ioff 取 Vg</span><span class="v"><input type="number" id="vOff" value="0" step="0.1"> V</span></label><label class="f"><span class="k">Ion 取 |Vg|</span><span class="v"><input type="number" id="vOn" placeholder="最大" step="0.1"> V</span></label></div></fieldset><fieldset class="cg"><legend>電流正規化</legend><div class="cgb"><label class="f" title="Id、Ion、Ioff、gm 以正規化後的數值作圖與列表;Vt、SS 不受影響"><span class="k">方式</span><span class="v"><select id="vNorm"><option value="raw">不正規化(A)</option><option value="w">÷ W(A/µm)</option><option value="f">÷ 自訂係數</option></select></span></label><label class="f" id="vUnitW" hidden><span class="k">單位</span><span class="v"><input type="text" id="vUnit" value="A/單位" style="width:80px"></span></label></div></fieldset><fieldset class="cg"><legend>顯示</legend><div class="cgb"><label class="f"><span class="k">著色</span><span class="v"><select id="vCol"><option value="site">依 site / 晶圓</option><option value="grp">依 item</option></select></span></label><label class="ck" title="PMOS 的 Vg 以正值顯示(圖與表中的 Vt、Vg@gm 也取絕對值)"><input type="checkbox" id="vAx">X 軸取絕對值 |Vg|</label><label class="ck" title="不勾時線性圖顯示帶正負號的 Id;log 圖一律為 |Id|"><input type="checkbox" id="vAy" checked>Y 軸取絕對值 |Id|</label><label class="ck"><input type="checkbox" id="vGm" checked>線性圖疊 gm</label><label class="ck"><input type="checkbox" id="vMk">標出 Vt</label></div></fieldset></div>
+   <div class="g2"><div class="chart"><div id="vC1"></div><div class="axc" id="vC1Ax"></div></div><div class="chart"><div id="vC2"></div><div class="axc" id="vC2Ax"></div></div></div>
+   <div class="row selbar" id="vSel" style="margin-top:8px"></div>
+   <div class="warnbox" id="vWarn" hidden></div>
+  </div>
+  <div class="card"><h3>各 item 統計(中位數 / σ)</h3><div class="tw" id="vSum"></div></div>
+  <div class="card"><details id="vResBox"><summary style="cursor:pointer;font-weight:600;color:#344054;font-size:14px">各曲線萃取結果 <span class="note" id="vResCnt"></span></summary><div class="tw" id="vRes" style="margin-top:8px"></div>
+   <div class="note">取消「用」可把該曲線排除在統計與作圖之外。紅字 = 該 item 內 |robust z| &gt; 3.5 的離群值。PMOS 在 NMOS 等效座標中萃取;Vt 預設以負值顯示,勾「X 軸取絕對值」時圖與表都改為 |Vt|(匯出 CSV 仍保留正負號)。</div></details></div>
+  <div class="card"><h3>Body effect<span class="sub">同一元件、不同基極偏壓</span></h3>
+   <div class="ctl"><fieldset class="cg"><legend>擬合參數</legend><div class="cgb"><label class="f"><span class="k">2φ<sub>F</sub></span><span class="v"><input type="number" id="bPhi" value="0.8" step="0.05"> V</span></label><label class="f"><span class="k">t<sub>ox</sub>(Å,選填)</span><span class="v"><input type="number" id="bTox" placeholder="選填" step="1"> Å(填入可估 well 濃度)</span></label></div></fieldset></div>
+   <div class="tw" id="bTbl"></div>
+   <div class="note">依名稱自動配對,例如 VTL_0G_N10X1 / VTL_10G_N10X1 / VTL_20G_N10X1 視為同一元件在 Vsb = 0 / 10 / 20 V;若名稱數字代表 0.1 V 單位(例如 12G = 1.2 V),把該元件的倍率改成 0.1。某個 Vsb 在掃描範圍內未導通時,該點不參與擬合。擬合 |Vt| = |Vt0| + γ(√(2φF+|Vsb|) − √2φF),每個 site 各自擬合。N ≈ γ²·Cox² / (2qε<sub>Si</sub>) 為平均等效濃度;Vsb 越大,反映的是越深處的濃度。</div>
+  </div>
+ </div>
+
+ <!-- Id-Vd -->
+ <div id="t-idvd" hidden>
+  <div class="card">
+   <div class="ctl"><fieldset class="cg"><legend>萃取條件</legend><div class="cgb"><label class="f" title="清空 = 不取:不畫判定線、不萃取穿越電壓,只看曲線與漏電"><span class="k">崩潰判定電流 |I|</span><span class="v"><input type="number" id="dIc" value="1" step="0.1" placeholder="不取"> <span id="dIcU">nA</span></span></label><label class="f" title="自動:曲線起點已高於判定電流、終點低於判定電流時視為「下降穿越」(電流隨電壓下降),其餘為「上升穿越」(崩潰)"><span class="k">穿越方向</span><span class="v"><select id="dDir"><option value="auto">自動</option><option value="up">上升(崩潰)</option><option value="down">下降(關閉 / 漏電下降)</option></select></span></label><label class="f" title="在 log 圖畫一條垂直線並標出各曲線在該電壓的 |I|(空心點),結果表與統計表會列出 |I| @ V;已崩潰或沒掃到該電壓的曲線不列入"><span class="k">漏電取 V</span><span class="v"><input type="number" id="dVl" placeholder="不取" step="0.5"> V</span></label></div></fieldset><fieldset class="cg"><legend>電流正規化</legend><div class="cgb"><label class="f" title="Id–Vd 的電流、判定電流、漏電值都以正規化後的數值計算與作圖"><span class="k">方式</span><span class="v"><select id="dNorm"><option value="raw">不正規化(A)</option><option value="w">÷ W(A/µm)</option><option value="f">÷ 自訂係數</option></select></span></label><label class="f" id="dUnitW" hidden><span class="k">單位</span><span class="v"><input type="text" id="dUnit" value="A/單位" style="width:80px"></span></label></div></fieldset><fieldset class="cg"><legend>顯示</legend><div class="cgb"><label class="f"><span class="k">著色</span><span class="v"><select id="dCol"><option value="site">依 site / 晶圓</option><option value="grp">依 item</option></select></span></label><label class="ck" title="負電壓掃描以正值顯示(圖與表中的電壓也取絕對值)"><input type="checkbox" id="dAx">X 軸取絕對值 |V|</label></div></fieldset></div>
+   <div class="g2"><div class="chart"><div id="dC1"></div><div class="axc" id="dC1Ax"></div></div><div class="chart"><div id="dMap" style="max-width:600px;margin:0 auto"></div><div class="note" id="dMapNote" style="text-align:center"></div></div></div>
+   <div class="row selbar" id="dSel" style="margin-top:8px"></div>
+   <div class="warnbox" id="dWarn" hidden></div>
+  </div>
+  <div class="card"><h3>各 item 統計</h3><div class="tw" id="dSum"></div></div>
+  <div class="card"><h3>各曲線結果</h3><div class="tw" id="dRes"></div>
+   <div class="note">V<sub>BD</sub> = |I| 第一次達到判定電流的電壓(log 內插)。「穿越方向」自動判斷:曲線起點已高於判定電流、終點低於判定電流(電流隨電壓下降)時,改取 |I| 第一次降到判定電流以下的電壓(下降穿越)。「崩潰判定電流」清空 = 不取,只看曲線與漏電,不萃取穿越電壓。填「漏電取 V」後,log 圖會出現紫色垂直虛線,空心點 = 各曲線在該電壓的 |I|(線性內插)。曲線提前結束或尾端停在同一值 = 已達量測限流。「提早崩潰」= 比同 item 中位數低 20% 以上或 robust z &lt; −3.5;未崩潰的曲線以掃到的最大電壓當下限一起算中位數。</div></div>
+ </div>
+
+
+ <div id="t-vbd" hidden>
+  <div class="card">
+   <div class="ctl"><fieldset class="cg"><legend>萃取條件</legend><div class="cgb"><label class="f" title="清空 = 不取(與 Id–Vd 分頁同步)"><span class="k">崩潰判定電流 |I|</span><span class="v"><input type="number" id="bdIc" step="0.1" placeholder="不取"> <span id="bdIcU">nA</span></span></label><label class="ck" title="未崩潰的曲線預設不列入;勾選後以掃到的最大 |V| 當下限值計入(會低估)"><input type="checkbox" id="bdCens">未崩潰曲線以最大掃描電壓計入</label></div></fieldset><fieldset class="cg"><legend>統計</legend><div class="cgb"><label class="f"><span class="k">分組</span><span class="v"><select id="bdGrp"><option value="item">依 item</option><option value="lot">依 item × Lot/片</option></select></span></label><label class="f"><span class="k">規格界限</span><span class="v">LSL <input type="text" id="bdLsl" style="width:70px" placeholder="—"> USL <input type="text" id="bdUsl" style="width:70px" placeholder="—"></span></label><label class="ck"><input type="checkbox" id="bdFit" checked>常態參考線</label></div></fieldset></div>
+   <div class="note" id="bdInfo"></div>
+   <div class="tw" id="bdSum" style="margin:6px 0 10px"></div>
+   <div class="g2"><div class="chart"><div id="bdBox"></div><div class="axc" id="bdBoxAx"></div></div><div class="chart"><div id="bdNp"></div><div class="axc" id="bdNpAx"></div></div></div>
+   <div class="row selbar" id="bdSel" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><div class="cardhead"><h3>Wafer map</h3><label class="f inl"><span class="k">Item</span><span class="v"><select id="bdMapSel"></select></span></label><button id="bdDl3" class="ghost">Wafer map PNG</button><span class="hint">點 die = 勾選 / 取消這個 item 在該 die 的曲線;Shift + 點 = 只看這顆</span></div><div id="bdMap" style="max-width:660px;margin:0 auto"></div></div>
+ </div>
+
+ <div id="t-leak" hidden>
+  <div class="card">
+   <div class="ctl"><fieldset class="cg"><legend>萃取條件</legend><div class="cgb"><label class="f"><span class="k">漏電取 V</span><span class="v"><input type="number" id="lkVl" step="0.5" placeholder="必填"> V</span></label></div></fieldset><fieldset class="cg"><legend>統計</legend><div class="cgb"><label class="f"><span class="k">分組</span><span class="v"><select id="lkGrp"><option value="item">依 item</option><option value="lot">依 item × Lot/片</option></select></span></label><label class="f"><span class="k">規格界限</span><span class="v">LSL <input type="text" id="lkLsl" style="width:70px" placeholder="—"> USL <input type="text" id="lkUsl" style="width:70px" placeholder="—"></span></label><label class="ck"><input type="checkbox" id="lkFit" checked>常態參考線</label></div></fieldset></div>
+   <div class="note" id="lkInfo"></div>
+   <div class="tw" id="lkSum" style="margin:6px 0 10px"></div>
+   <div class="g2"><div class="chart"><div id="lkBox"></div><div class="axc" id="lkBoxAx"></div></div><div class="chart"><div id="lkNp"></div><div class="axc" id="lkNpAx"></div></div></div>
+   <div class="row selbar" id="lkSel" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><div class="cardhead"><h3>Wafer map</h3><label class="f inl"><span class="k">Item</span><span class="v"><select id="lkMapSel"></select></span></label><button id="lkDl3" class="ghost">Wafer map PNG</button><span class="hint">點 die = 勾選 / 取消這個 item 在該 die 的曲線;Shift + 點 = 只看這顆</span></div><div id="lkMap" style="max-width:660px;margin:0 auto"></div></div>
+ </div>
+ <!-- CV -->
+ <div id="t-cv" hidden>
+  <div class="card">
+   <div class="ctl"><fieldset class="cg"><legend>萃取條件</legend><div class="cgb"><label class="f"><span class="k">溫度</span><span class="v"><input type="number" id="cT" value="300" step="5"> K</span></label><label class="f" title="排除接近 flat band 的點:空乏寬度 W 需 ≥ k × Debye 長度"><span class="k">摻雜擬合 W ≥</span><span class="v"><input type="number" id="cK" value="3" step="0.5" style="width:55px"> L<sub>D</sub></span></label></div></fieldset><fieldset class="cg"><legend>顯示</legend><div class="cgb"><label class="f"><span class="k">Y 軸</span><span class="v"><select id="cY"><option value="c">C</option><option value="n">C / C<sub>acc</sub></option></select></span></label><label class="f"><span class="k">著色</span><span class="v"><select id="cCol"><option value="site">依 site / 晶圓</option><option value="grp">依 item</option></select></span></label></div></fieldset></div>
+   <div class="g2"><div class="chart"><div id="cC1"></div><div class="axc" id="cC1Ax"></div></div><div class="chart"><div id="cC2"></div><div class="axc" id="cC2Ax"></div></div></div>
+   <div class="row selbar" id="cSel" style="margin-top:8px"></div>
+   <div class="warnbox" id="cWarn" hidden></div>
+  </div>
+  <div class="card"><h3>各 item 統計(中位數)</h3><div class="tw" id="cSum"></div></div>
+  <div class="card"><h3>各曲線結果</h3><div class="tw" id="cRes"></div>
+   <div class="note">
+    CET = ε<sub>ox</sub>·A / C<sub>acc</sub>。V<sub>½</sub> = C 降到 (C<sub>acc</sub>+C<sub>min</sub>)/2 的電壓(累積側 / 反轉側)。Vt(CV) = 反轉側 dC/dV 最大處。
+    N<sub>well</sub> 由空乏區 1/C² 斜率求得,V<sub>FB</sub> 用 flat-band 電容 C<sub>FB</sub> 定位。
+    C<sub>inv</sub>/C<sub>acc</sub> 明顯小於 1 代表 poly depletion。<b>自洽</b>欄比較 (Vt − V<sub>FB</sub>) 與均勻摻雜理論值,超過 1.4 倍代表累積側被拉寬,V<sub>FB</sub> / N<sub>well</sub> 不可靠。
+   </div></div>
+ </div>
+
+ <div id="t-help" hidden>
+  <div class="card note" style="font-size:13.5px;color:#344054">
+   <h3>支援的檔案格式</h3>
+   量測軟體匯出的圖表 CSV:表頭 <code>Chart No.,Title,Axis,X Label,Y Label,Legend,X-Y Data</code>;<code>x</code> 列為掃描電壓,其後每個 <code>y1</code> 列為一條曲線。
+   一個檔案可含多張圖、多個 item。曲線名稱「VTL_0G_N10X1 (-2; -3)」會拆成 item 與 site;Legend 只有 site 或 #晶圓 時,item 取自 Title 中間那段(例如 BV_N_TEST、VPT_N12X11)。
+   <h3 style="margin-top:12px">自動分類</h3>
+   X 軸 Vg + 電流 → Id–Vg;X 軸 Vd + 電流 → Id–Vd(崩潰 / punch-through);Y 軸為 C / Cox → C–V。
+   元件表可逐一改 W、L、NMOS/PMOS、是否已正規化、面積。W×L 由名稱末段解析,例如 N10X1 → W 5、L 1.6;P12HP5X011 → W 5、L 0.11(前導 0 = 小數,兩位數 = x.x)。設定記在瀏覽器裡。
+   <h3 style="margin-top:12px">「已正規化」勾選</h3>
+   預設不勾,視為元件總電流 / 總電容。若你們的 Id 已除以 W(A/µm),請勾選,定電流判定會改為 I₀ / L;若 C 已是 F/µm²,勾選後 CET 以 1 µm² 計算。C–V 未勾選時要填量測面積,CET 與 N<sub>well</sub> 才會計算。
+   <h3 style="margin-top:12px">Id–Vd 電流正規化</h3>
+   Id–Vg 與 Id–Vd 分頁都有「電流正規化」(各自設定)。Id–Vg 正規化只改電流類數值(Id、Ion、Ioff、gm,定電流判定也同步換算),Vt、SS 不變。Id–Vd 分頁的「電流正規化」:不正規化(A)、÷ W(A/µm,W 取元件表,已勾「已除 W」的 item 不再除)、÷ 自訂係數(元件表「÷ 係數」欄逐一填,例如面積或周長,並可自訂單位文字)。判定電流、漏電值、圖與匯出 CSV 都用正規化後的數值;無法正規化(÷ W 但沒有 W)的 item 不畫並在下方提示。
+   <h3 style="margin-top:12px">曲線選擇</h3>
+   三個分頁的圖表正下方都有選擇列(勾選時圖就在上方,可直接看到變化):全選、全不選、反選;「只看 die」只保留某一個 die;「依 die 勾選」可一次勾選或取消某個 die 在所有 item 的曲線(半勾 = 該 die 只選了一部分)。表頭「用」也可一鍵全選或全不選。只作用在元件表中目前顯示的 item,取消的曲線不畫圖、不列入統計。
+   <h3 style="margin-top:12px">座標軸範圍與間距</h3>
+   每張圖下方都有「座標軸」設定:X、Y 的最小值、最大值與刻度間距,留空 = 自動,按 Enter 或離開欄位即套用。log 軸的範圍直接填數值(例如 1e-13～1e-8),間距填「每幾個數量級標一次」。超出範圍的曲線會被裁切在框內。每張圖的設定各自記在瀏覽器裡,按「自動」可清除;下載的 PNG 也依此範圍輸出。
+   <h3 style="margin-top:12px">簡報(PPT)風格圖表</h3>
+   左下角開關預設開啟:標題、座標軸與刻度字體放大(標題加粗)、刻度文字加深、座標框與曲線加粗、資料點放大、改用高飽和度色盤、圖例行距加大;字放大後會自動避開刻度文字並擴展畫布。畫面與下載的 PNG 同步套用,取消勾選即恢復一般風格,設定記在瀏覽器裡。
+   <h3 style="margin-top:12px">Id–Vg 結果與 Excel 匯出</h3>
+   「各 item 統計」與「各曲線萃取結果」欄位一致(Vt、Vt(cc)、Vt(ELR)、SS min、SS fit、gm max、Vg@gm、Ion、Ioff、Ion/Ioff),電流類以 CV% 表示離散。「各曲線萃取結果」預設收起,點標題展開(狀態記在瀏覽器)。「匯出 Excel」產生一個檔案,含 4 個工作表:各 item 統計、各曲線萃取結果(含使用與否、備註、來源檔)、Body effect(每個元件一區)、分析設定。
+   <h3 style="margin-top:12px">Id–Vd die map</h3>
+   Id–Vd 分頁右側是 die 選擇 map:點一下 die 即勾選 / 取消該 die 在所有顯示 item 的曲線,Shift + 點 = 只看這顆 die。著色 = 已選(顏色與 log 圖「依 site」著色相同),灰色虛框 = 未選,斜線 = 只選了部分 item(標示 n/m)。|V| 與 |I| 的箱形圖、常態圖與 Wafer map 在「崩潰電壓 Vd 分析」「漏電流 Id 分析」分頁;那兩個分頁的 Wafer map 也可以點 die 勾選 / 取消(只作用在該圖選定的 item)。
+   <h3 style="margin-top:12px">崩潰電壓 Vd 分析 / 漏電流 Id 分析 分頁</h3>
+   兩個分頁仿照 WAT 分析器的「單一參數」:統計表(N、中位數、平均、σ、CV% 或 Max/Min、Min/Q1/Q3/Max、超規數、Cpk、離群 die)、箱形圖、常態機率圖、Wafer map。資料來自 Id–Vd 分頁的曲線:崩潰電壓 = |I| 第一次達到判定電流的 |V|;漏電流 = 指定電壓下的 |I|(兩者的判定電流 / 漏電取 V 與 Id–Vd 分頁同步,電流正規化也沿用 Id–Vd 設定)。漏電流的箱形圖、常態機率圖、色階都用 log 尺度,σ 以 decade 表示、平均為幾何平均。分組可選「依 item」或「依 item × Lot/片」。可填規格 LSL / USL(畫在圖上,Wafer map 超規 die 加黑框)。箱形圖的 Y 範圍、常態機率圖的 X 範圍在各圖下方「座標軸」設定。Wafer map 一次一個 item × 片,site 需為 (x,y) 座標;未崩潰的 die 顯示「>掃描最大電壓」,沒值的顯示「—」。未崩潰曲線預設不列入崩潰電壓統計,可勾選以最大掃描電壓當下限計入。
+   <h3 style="margin-top:12px">Id–Vg 萃取</h3>
+   PMOS 以 −Vg、|Id| 轉成 NMOS 等效座標後萃取。gm 用中央差分,峰值以拋物線內插;線性圖的 gm 虛線畫在右側 Y 軸(單位 S,正規化時為 S/µm 等)。SS 取次臨界區(10 pA 以上、定電流以下)相鄰點的最小值與回歸值。Ioff / Ion &gt; 10⁻³ 會標「關不掉」:常見於 punch-through、閘極漏電或 S/D 短路。
+  </div>
+ </div>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+const median=a=>{ const b=a.filter(isFinite).sort((x,y)=>x-y), n=b.length; return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):NaN; };
+const sd=a=>{ const b=a.filter(isFinite), n=b.length; if(n<2) return NaN; const m=b.reduce((x,y)=>x+y,0)/n; return Math.sqrt(b.reduce((s,x)=>s+(x-m)**2,0)/(n-1)); };
+const fe=(v,d=3)=>!isFinite(v)?'—':(Math.abs(v)>=1e4||(Math.abs(v)<1e-3&&v!==0))?v.toExponential(d-1):(+v.toPrecision(d)).toString();
+const f2=(v,d=3)=>isFinite(v)?v.toFixed(d):'—';
+const PAL=['#2563eb','#dc2626','#059669','#d97706','#7c3aed','#0891b2','#db2777','#4d7c0f','#9333ea','#ea580c','#0f766e','#be123c','#1d4ed8','#65a30d','#a16207','#475569'];
+const DASH=['','6 3','2 2','8 3 2 3','4 4','1 3'];
+/* ---------- 簡報 (PPT) 圖表風格:對所有 SVG 圖表後處理(畫面與 PNG 共用) ---------- */
+const PPT={on:true};
+try{ const v=localStorage.getItem('ivcv_ppt'); if(v!==null) PPT.on=v==='1'; }catch(e){}
+const PPT_FONT="'Segoe UI',Arial,'Microsoft JhengHei','Noto Sans TC','PingFang TC',sans-serif";
+const PAL_STD=PAL.slice(), SPAL_STD=[];
+const PAL_PPT=['#0066ff','#e8000b','#00b050','#ff8c00','#8b00ff','#00b4d8','#ff0099','#5a9e00','#b000ff','#ff5a00','#00a693','#c8003c','#0033cc','#76b900','#a66300','#3f4a5a'];
+const SPAL_PPT=['#0066ff','#e8000b','#00b050','#8b00ff','#ff6a00','#00a6d6','#ff0099','#76b900','#e6a800','#3f4a5a','#5b2bff','#00a693','#b30000','#0033cc','#a66300'];
+const PPT_CMAP={'#d97706':'#ff8c00','#4d7c0f':'#5a9e00','#0f766e':'#00a693','#be123c':'#c8003c','#2563eb':'#0066ff','#3b82f6':'#0066ff','#1d4ed8':'#0033cc','#dc2626':'#e8000b','#ef4444':'#e8000b','#b91c1c':'#b30000',
+ '#16a34a':'#00b050','#10b981':'#00b050','#059669':'#00a651','#9333ea':'#8b00ff','#8b5cf6':'#8b00ff','#7c3aed':'#5b2bff',
+ '#ea580c':'#ff6a00','#f97316':'#ff5a00','#f59e0b':'#ff8c00','#d97706':'#ff8c00','#0891b2':'#00a6d6','#06b6d4':'#00b4d8',
+ '#db2777':'#ff0099','#ec4899':'#ff0099','#65a30d':'#76b900','#84cc16':'#76b900','#ca8a04':'#e6a800','#0d9488':'#00a693',
+ '#a16207':'#a66300','#64748b':'#3f4a5a','#475569':'#3f4a5a'};
+const PPT_LIGHT=/^(#e5e7eb|#eef0f3|#f1f5f9|#f2f4f7|#e4e7ec|#eaecf0|#f3f4f6|#e2e8f0|#cbd5e1|#d0d5dd|#d9dde5|#0000000c|#0000000f|#0000001a|#00000014|#fff|#ffffff|white)$/i;
+const PPT_AXIS=/^(#888|#888888|#98a2b3|#9ca3af|#94a3b8|#999|#bbb)$/i;
+const PPT_TXT=/^(#555|#555555|#475467|#667085|#344054|#333|#333333|#64748b|#6b7280|#4b5563|#374151)$/i;
+function pptApplyPalette(){ const src=PPT.on?[PAL_PPT,SPAL_PPT]:[PAL_STD,SPAL_STD]; PAL.splice(0,PAL.length,...src[0]); if(typeof SPAL!=='undefined') SPAL.splice(0,SPAL.length,...src[1]); }
+const pptFs=n=>n>=12.5?Math.min(22,n*1.25+1):n*1.2+1;
+function pptHost(){ let h=document.getElementById('pptMeasure'); if(!h){ h=document.createElement('div'); h.id='pptMeasure'; h.style.cssText='position:absolute;left:-200000px;top:0;visibility:hidden;width:8000px;height:10px;overflow:visible'; document.body.appendChild(h); } return h; }
+function pptStyle(svg){
+ if(svg.getAttribute('data-ppt')) return false;
+ svg.setAttribute('data-ppt','1');
+ svg.setAttribute('font-family',PPT_FONT);
+ const rf=parseFloat(svg.getAttribute('font-size')); if(isFinite(rf)) svg.setAttribute('font-size',pptFs(rf).toFixed(1));
+ const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number), H=vb.length===4?vb[1]+vb[3]:NaN;
+ svg.querySelectorAll('text').forEach(t=>{
+  if(t.closest('[data-ns]')) return;
+  const fsA=t.getAttribute('font-size'); let n=parseFloat(fsA);
+  if(isFinite(n)){ t.setAttribute('font-size',pptFs(n).toFixed(1)); if(n>=12.5) t.setAttribute('font-weight','700'); }
+  const f=(t.getAttribute('fill')||'').toLowerCase(); if(PPT_TXT.test(f)) t.setAttribute('fill','#111827'); else if(PPT_CMAP[f]) t.setAttribute('fill',PPT_CMAP[f]);
+  const tr=t.getAttribute('transform')||'', m=tr.match(/translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)\s*rotate\(\s*-90\s*\)/);
+  if(m&&+m[1]<40){ t.setAttribute('transform',`translate(${+m[1]-9},${m[2]}) rotate(-90)`); t.setAttribute('font-weight',t.getAttribute('font-weight')||'600'); }
+  else if(!tr&&(t.getAttribute('text-anchor')==='middle')&&isFinite(H)&&+t.getAttribute('y')>H-14){ t.setAttribute('y',+t.getAttribute('y')+7); t.setAttribute('font-weight',t.getAttribute('font-weight')||'600'); }
+ });
+ svg.querySelectorAll('line,path,polyline,polygon,rect,circle,ellipse').forEach(e=>{
+  if(e.closest('[data-ns]')||e.closest('clipPath')) return;
+  const fl=(e.getAttribute('fill')||'').toLowerCase(); if(PPT_CMAP[fl]) e.setAttribute('fill',PPT_CMAP[fl]);
+  let st=(e.getAttribute('stroke')||'').toLowerCase(); if(PPT_CMAP[st]){ st=PPT_CMAP[st]; e.setAttribute('stroke',st); }
+  if(st&&st!=='none'){
+   const sw=parseFloat(e.getAttribute('stroke-width')), w=isFinite(sw)?sw:1;
+   if(PPT_LIGHT.test(st)){ if(e.tagName==='rect'&&(st==='#fff'||st==='#ffffff')) e.setAttribute('stroke-width',(w*1.3).toFixed(2)); }
+   else if(PPT_AXIS.test(st)){ e.setAttribute('stroke','#344054'); e.setAttribute('stroke-width',Math.max(w,1.6)); }
+   else { e.setAttribute('stroke-width',(w*1.6).toFixed(2)); const da=e.getAttribute('stroke-dasharray'); if(da) e.setAttribute('stroke-dasharray',da.split(/[\s,]+/).map(x=>(+x*1.4).toFixed(1)).join(' ')); }
+  }
+  if(e.tagName==='circle'){ const r=parseFloat(e.getAttribute('r')); if(r>0&&r<=9) e.setAttribute('r',(r*1.35).toFixed(2)); }
+ });
+ return true;
+}
+// 字放大後若超出原畫布,依文字實際外框擴大 viewBox(背景白底一起延伸)
+const PPT_ROT=/translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)\s*rotate\(\s*-90\s*\)/;
+function pptFit(svg){
+ const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number); if(vb.length!==4||!vb.every(isFinite)||!(vb[2]>0)) return;
+ const host=pptHost(), cl=svg.cloneNode(true); cl.removeAttribute('style'); cl.setAttribute('width',vb[2]); cl.setAttribute('height',vb[3]); host.appendChild(cl);
+ const R=cl.getBoundingClientRect(); let x0=vb[0],y0=vb[1],x1=vb[0]+vb[2],y1=vb[1]+vb[3];
+ if(R.width>0){ const k=vb[2]/R.width;
+  // 避免重疊:Y 軸標題移到刻度文字左側;X 軸標題移到刻度文字下方
+  const tl=[...cl.querySelectorAll('text')], to=[...svg.querySelectorAll('text')], rc=t=>t.getBoundingClientRect();
+  tl.forEach((t,i)=>{ const m=(t.getAttribute('transform')||'').match(PPT_ROT); if(!m) return; const r=rc(t); if(!(r.width>0)) return; let minL=Infinity;
+   tl.forEach((u,j)=>{ if(j===i||PPT_ROT.test(u.getAttribute('transform')||'')) return; const q=rc(u); if(!(q.width>0)||q.right<r.left||q.left>r.right+160||q.bottom<r.top||q.top>r.bottom) return; if(q.left<r.right+3) minL=Math.min(minL,q.left); });
+   if(minL<Infinity){ const v=`translate(${(+m[1]+(minL-4-r.right)*k).toFixed(1)},${m[2]}) rotate(-90)`; t.setAttribute('transform',v); to[i].setAttribute('transform',v); } });
+  tl.forEach((t,i)=>{ if(t.getAttribute('transform')||t.getAttribute('text-anchor')!=='middle') return; const r=rc(t); if(!(r.width>0)||(r.top-R.top)*k<vb[3]*0.75) return; let maxB=-Infinity;
+   tl.forEach((u,j)=>{ if(j===i) return; const q=rc(u); if(!(q.width>0)||q.right<r.left||q.left>r.right||q.top>=r.top||q.bottom<r.top-1) return; maxB=Math.max(maxB,q.bottom); });
+   if(maxB>-Infinity){ const v=(+t.getAttribute('y')+(maxB+3-r.top)*k).toFixed(1); t.setAttribute('y',v); to[i].setAttribute('y',v); } });
+  cl.querySelectorAll('text').forEach(t=>{ const r=t.getBoundingClientRect(); if(!(r.width>0)) return;
+   x0=Math.min(x0,vb[0]+(r.left-R.left)*k-4); x1=Math.max(x1,vb[0]+(r.right-R.left)*k+4); y0=Math.min(y0,vb[1]+(r.top-R.top)*k-3); y1=Math.max(y1,vb[1]+(r.bottom-R.top)*k+3); }); }
+ host.removeChild(cl);
+ if(x0>=vb[0]&&y0>=vb[1]&&x1<=vb[0]+vb[2]&&y1<=vb[1]+vb[3]) return;
+ const W=+(x1-x0).toFixed(1), Hh=+(y1-y0).toFixed(1);
+ svg.setAttribute('viewBox',`${x0.toFixed(1)} ${y0.toFixed(1)} ${W} ${Hh}`);
+ if(svg.hasAttribute('width')) svg.setAttribute('width',W); if(svg.hasAttribute('height')) svg.setAttribute('height',Hh);
+ const bg=[...svg.children].find(c=>c.tagName==='rect'&&/^(#fff|#ffffff|white)$/i.test(c.getAttribute('fill')||'')&&+(c.getAttribute('width')||0)>=vb[2]-1);
+ if(bg){ bg.setAttribute('x',x0.toFixed(1)); bg.setAttribute('y',y0.toFixed(1)); bg.setAttribute('width',W); bg.setAttribute('height',Hh); }
+}
+function pptChart(svg){ if(!PPT.on||svg.closest('#pptMeasure')) return; const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number); if(vb.length!==4||vb[2]<150) return; if(pptStyle(svg)) pptFit(svg); }
+function pptSvgString(str){
+ if(!PPT.on||!str) return str; const head=(str.match(/<svg\b[^>]*>/i)||[''])[0]; if(/data-ppt=/.test(head)) return str;
+ const d=document.createElement('div'); d.innerHTML=str; const svg=d.querySelector('svg'); if(!svg) return str;
+ pptHost().appendChild(d); try{ const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number); if(vb.length===4&&vb[2]>=150&&pptStyle(svg)) pptFit(svg); }catch(e){} d.remove();
+ return new XMLSerializer().serializeToString(svg);
+}
+const LG=n=>PPT.on?Math.round(n*1.3):n;
+new MutationObserver(ms=>{ if(!PPT.on) return; ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; if(n.tagName&&n.tagName.toLowerCase()==='svg') pptChart(n); else if(n.querySelectorAll) n.querySelectorAll('svg').forEach(pptChart); })); })
+ .observe(document.documentElement,{childList:true,subtree:true});
+const q=1.602176634e-19, e0=8.8541878128e-14, eSi=11.7*e0, eOx=3.9*e0, NI=9.65e9;
+
+/* ---------- 讀檔 ---------- */
+let CURVES=[], GRP=new Map(), FILES=[];
+let GCFG={}; try{ GCFG=JSON.parse(localStorage.getItem('ivcv_grp')||'{}'); }catch(e){}
+let GCOL={}; try{ GCOL=JSON.parse(localStorage.getItem('ivcv_gcol')||'{}'); }catch(e){}
+const saveGC=()=>{ try{ localStorage.setItem('ivcv_gcol',JSON.stringify(GCOL)); }catch(e){} };
+const saveG=()=>{ try{ localStorage.setItem('ivcv_grp',JSON.stringify(GCFG)); }catch(e){} };
+const clean=s=>String(s||'').replace(/[\u0000-\u001f�]/g,' ').replace(/\s+/g,' ').trim();
+function splitCSV(line){ const out=[]; let cur='',qq=false; for(let i=0;i<line.length;i++){ const c=line[i]; if(qq){ if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else qq=false; } else cur+=c; } else if(c==='"') qq=true; else if(c===','){ out.push(cur); cur=''; } else cur+=c; } out.push(cur); return out; }
+function ctypeOf(xl,yl,ys){ const x=xl.toLowerCase(), y=yl.toLowerCase();
+ if(/^c|cox|cgg|cap/.test(y)) return 'cv';
+ if(/^vg|gate/.test(x)) return 'idvg';
+ if(/^v[dbs]|drain/.test(x)) return 'idvd';
+ const a=ys.filter(v=>v!==0).map(Math.abs); if(a.length&&Math.max(...a)/Math.min(...a)>1e3) return /^i/.test(y)?'idvg':'x';
+ return 'x'; }
+function parseName(leg,title){
+ let name=leg, site='';
+ const m=leg.match(/^(.*?)\s*\(\s*(-?\d+)\s*[;,]\s*(-?\d+)\s*\)\s*$/); if(m){ name=m[1].trim(); site=`(${m[2]},${m[3]})`; }
+ else if(/^#\s*\d+$/.test(leg)){ site=leg.replace(/\s/g,''); name=''; }
+ if(!name){ const parts=title.split(' / ').map(s=>s.trim()); name=parts.length>=3?parts[parts.length-2]:(parts.length===2?parts[1]:title); name=name.replace(/\s*\(.*\)\s*$/,''); }
+ return {name:name.toUpperCase(),site:site||'—'};
+}
+function parseChartCSV(text,fname){
+ const lines=text.replace(/^﻿/,'').split(/\r?\n/); let X=null, xl='', yl='', title='', chartNo=0; const out=[];
+ lines.forEach(line=>{ if(!line.trim()) return; const r=splitCSV(line), ax=(r[2]||'').trim().toLowerCase();
+  if(ax==='x'){ X=r.slice(6).map(v=>v.trim()===''?NaN:+v); title=clean(r[1]); xl=clean(r[3]); yl=clean(r[4]); chartNo++; }
+  else if(ax.startsWith('y')&&X){ const leg=clean(r[5]); const d=[]; r.slice(6).forEach((v,i)=>{ if(v.trim()!==''&&isFinite(+v)&&isFinite(X[i])) d.push([X[i],+v]); });
+   if(d.length<3) return; d.sort((a,b)=>a[0]-b[0]); const nm=parseName(leg,title);
+   out.push({file:fname,chart:chartNo,title,lot:title.split(' ')[0]||'',xl,yl,leg,item:nm.name,site:nm.site,d,norm:/normali/i.test(title)}); } });
+ return out;
+}
+function decTok(t,isL){ if(!t) return NaN; if(t[0]==='0'&&t.length>1) return +('0.'+t.slice(1)); if(isL&&t.length===2) return +(t[0]+'.'+t[1]); if(t.length>=3) return +(t[0]+'.'+t.slice(1)); return +t; }
+function parseWL(item){ const all=[...item.matchAll(/(\d+)X(\d+)/gi)]; if(!all.length) return [NaN,NaN]; const m=all[all.length-1]; return [decTok(m[1],false),decTok(m[2],true)]; }
+function guessPol(item,d,ct){
+ if(ct==='idvg'){ let k=0; d.forEach((p,i)=>{ if(Math.abs(p[1])>Math.abs(d[k][1])) k=i; }); if(d[k][0]<0) return 'p'; if(d[k][0]>0) return 'n'; }
+ const body=item.replace(/^(VTL|VT|BV|VPT|IDS|CGG|CV)_?\d*[GH]?_/,''); const m=body.match(/(?:^|_)[HL]?([NP])/); return m?m[1].toLowerCase():'n'; }
+function condOf(item){ const m=item.match(/^([A-Z]+)_?(\d+)([GH])_(.+)$/); return m?{meas:m[1]+m[3],v:+m[2],dev:m[4]}:null; }
+function addFile(name,text){
+ const cs=parseChartCSV(text,name); if(!cs.length) return 0;
+ FILES.push(name);
+ cs.forEach(c=>{ c.ct=ctypeOf(c.xl,c.yl,c.d.map(p=>p[1])); c.id=CURVES.length; c.use=true;
+  const key=c.ct+'|'+c.lot+'|'+c.item; c.g=key;
+  if(!GRP.has(key)){ const [W,L]=parseWL(c.item); const sv=GCFG[c.ct+'|'+c.item]||{};
+   GRP.set(key,{key,ct:c.ct,item:c.item,lot:c.lot,file:name,title:c.title,xl:c.xl,yl:c.yl,W:sv.W??W,L:sv.L??L,pol:sv.pol||guessPol(c.item,c.d,c.ct),norm:sv.norm??(c.ct==='idvd'&&c.norm),area:sv.area??NaN,fac:sv.fac??NaN,show:true,cond:condOf(c.item),color:GCOL[key]||''}); }
+  CURVES.push(c); });
+ return cs.length;
+}
+function saveGrp(g){ GCFG[g.ct+'|'+g.item]={W:g.W,L:g.L,pol:g.pol,norm:g.norm,area:g.area,fac:g.fac}; saveG(); }
+
+/* ---------- 共用 ---------- */
+let TAB='idvg';
+const grpsOf=ct=>[...GRP.values()].filter(g=>g.ct===ct);
+const curvesOf=g=>CURVES.filter(c=>c.g===g.key);
+const siteList=()=>{ const s=[...new Set(CURVES.map(c=>c.site))]; return s; };
+function itemColor(k){ const g=GRP.get(k); if(g&&g.color) return g.color; const all=grpsOf(g?g.ct:'idvg'); const i=all.findIndex(x=>x.key===k); return PAL[(i<0?0:i)%PAL.length]; }
+function itemLabel(k,keys){ const g=GRP.get(k); if(!g) return k; const dup=keys.some(x=>x!==k&&GRP.get(x)&&GRP.get(x).item===g.item); return dup?`${g.item}(${g.lot})`:g.item; }
+function colorFor(c,mode,gs){ if(mode==='grp') return itemColor(c.g); return PAL[siteList().indexOf(c.site)%PAL.length]; }
+function dashFor(c,mode,gs){ return mode==='grp'?DASH[0]:DASH[gs.indexOf(c.g)%DASH.length]; }
+function rz(v,arr){ const m=median(arr), mad=median(arr.map(x=>Math.abs(x-m))); return mad>0?0.6745*(v-m)/mad:0; }
+function interpLin(d,x){ if(x<d[0][0]-1e-12||x>d[d.length-1][0]+1e-12) return NaN; for(let i=0;i<d.length-1;i++) if(x<=d[i+1][0]+1e-12){ const t=(x-d[i][0])/(d[i+1][0]-d[i][0]||1); return d[i][1]+t*(d[i+1][1]-d[i][1]); } return d[d.length-1][1]; }
+
+/* ---------- 繪圖 ---------- */
+function chart(el,o){
+ const W=o.W||620,H=o.H||400, leg=o.legend||[], lw=leg.length?Math.min(230,26+Math.max(...leg.map(l=>String(l.name).length))*6.8):0;
+ const s2=o.series.filter(s=>s.y2), hasY2=s2.length>0, y2w=hasY2?78:0;
+ const m={l:70,r:14+lw+y2w,t:28,b:44}, pw=W-m.l-m.r, ph=H-m.t-m.b, logy=o.logy;
+ const all=o.series.filter(s=>!s.y2).flatMap(s=>s.pts).filter(p=>isFinite(p[0])&&isFinite(p[1])&&(!logy||p[1]>0));
+ if(!all.length){ $(el).innerHTML=`<div class="note" style="padding:30px">${esc(o.title||'')}:沒有可畫的資料</div>`; return {svg:''}; }
+ let xr=[Math.min(...all.map(p=>p[0])),Math.max(...all.map(p=>p[0]))];
+ let yr; const ys=all.map(p=>p[1]);
+ if(logy){ let lo=Math.min(...ys), hi=Math.max(...ys); if(o.yFloor) lo=Math.max(lo,o.yFloor); yr=[10**Math.floor(Math.log10(lo)),10**Math.ceil(Math.log10(hi))]; if(yr[0]===yr[1]) yr[1]*=10; }
+ else { const lo=Math.min(...ys,o.y0?0:Infinity), hi=Math.max(...ys), pad=(hi-lo)*0.06||Math.abs(hi)*0.05||1; yr=[o.y0&&lo>=0?0:lo-pad,hi+pad]; }
+ if(xr[0]===xr[1]) xr=[xr[0]-1,xr[1]+1];
+ const A=AXC[el]||{}, axNote=[];
+ { const nx=[isFinite(A.xmin)?A.xmin:xr[0],isFinite(A.xmax)?A.xmax:xr[1]]; if(nx[1]>nx[0]) xr=nx; else if(isFinite(A.xmin)||isFinite(A.xmax)) axNote.push('X 範圍無效');
+   const ny=logy?[A.ymin>0?A.ymin:yr[0],A.ymax>0?A.ymax:yr[1]]:[isFinite(A.ymin)?A.ymin:yr[0],isFinite(A.ymax)?A.ymax:yr[1]]; if(ny[1]>ny[0]) yr=ny; else if(isFinite(A.ymin)||isFinite(A.ymax)) axNote.push('Y 範圍無效'); }
+ const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*pw;
+ let y2r=null, Y2=null; if(hasY2){ const v2=s2.flatMap(se=>se.pts).map(p=>p[1]).filter(isFinite); if(v2.length){ let lo=Math.min(0,...v2), hi=Math.max(0,...v2); if(hi===lo) hi=lo+1; const pd=(hi-lo)*0.06; y2r=[lo<0?lo-pd:0,hi+pd]; Y2=v=>m.t+(1-(v-y2r[0])/(y2r[1]-y2r[0]))*ph; } }
+ const Y=logy?v=>m.t+(1-(Math.log10(Math.max(v,yr[0]*1e-3))-Math.log10(yr[0]))/(Math.log10(yr[1])-Math.log10(yr[0])))*ph:v=>m.t+(1-(v-yr[0])/(yr[1]-yr[0]))*ph;
+ const nice=(a,b,n)=>{ const r=(b-a)/n, p=10**Math.floor(Math.log10(r)); return [1,2,2.5,5,10].map(k=>k*p).find(k=>r<=k); };
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;height:auto" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${m.l+pw/2}" y="17" font-size="13" text-anchor="middle" fill="#344054">${esc(o.title||'')}${axNote.length?`<tspan fill="#b42318" font-size="11">(${axNote.join('、')},已改用自動)</tspan>`:''}</text>`;
+ const sx=axStep(A.xstep,xr[0],xr[1])||nice(xr[0],xr[1],7), x0t=Math.ceil(xr[0]/sx-1e-9); for(let i=0, v=x0t*sx; v<=xr[1]+sx*1e-6&&i<400; i++, v=(x0t+i)*sx){ const x=X(v); s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ph}" stroke="#eef0f3"/><text x="${x}" y="${m.t+ph+18}" font-size="11" text-anchor="middle" fill="#475467">${+v.toPrecision(4)}</text>`; }
+ if(logy){ const e0=Math.ceil(Math.log10(yr[0])), e1=Math.floor(Math.log10(yr[1])), st=A.ystep>=1?Math.round(A.ystep):Math.max(1,Math.ceil((e1-e0)/8)); for(let e=Math.ceil(e0/st)*st;e<=e1;e+=st){ const y=Y(10**e); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+4}" font-size="11" text-anchor="end" fill="#475467">10${sup(e)}</text>`; } }
+ else { const sy=axStep(A.ystep,yr[0],yr[1])||nice(yr[0],yr[1],6), y0t=Math.ceil(yr[0]/sy-1e-9); for(let i=0, v=y0t*sy; v<=yr[1]+sy*1e-6&&i<400; i++, v=(y0t+i)*sy){ const y=Y(v); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+4}" font-size="11" text-anchor="end" fill="#475467">${fe(Math.abs(v)<sy*1e-6?0:v,3)}</text>`; } }
+ s+=`<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#98a2b3"/><text x="${m.l+pw/2}" y="${H-6}" font-size="12" text-anchor="middle">${esc(o.xl||'')}</text><text transform="translate(14 ${m.t+ph/2}) rotate(-90)" font-size="12" text-anchor="middle">${esc(o.yl||'')}</text>`;
+ if(Y2){ const sy=nice(y2r[0],y2r[1],6), t0=Math.ceil(y2r[0]/sy-1e-9); for(let i=0,v=t0*sy; v<=y2r[1]+sy*1e-6&&i<200; i++, v=(t0+i)*sy){ const y=Y2(v); s+=`<line x1="${m.l+pw}" x2="${m.l+pw+4}" y1="${y}" y2="${y}" stroke="#98a2b3"/><text x="${m.l+pw+6}" y="${y+4}" font-size="11" fill="#475467">${fe(Math.abs(v)<sy*1e-6?0:v,3)}</text>`; }
+  s+=`<text transform="translate(${m.l+pw+y2w-6} ${m.t+ph/2}) rotate(90)" font-size="12" text-anchor="middle">${esc(o.y2l||'')}</text>`; }
+ const cid='cp'+el+Math.random().toString(36).slice(2,6);
+ s+=`<clipPath id="${cid}"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath><g clip-path="url(#${cid})">`;
+ (o.vl||[]).forEach(h=>{ if(!isFinite(h.v)||h.v<xr[0]||h.v>xr[1]) return; const x=X(h.v), c=h.color||'#7c3aed'; s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ph}" stroke="${c}" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${x>m.l+pw*0.7?x-4:x+4}" y="${m.t+ph-6}" font-size="11" ${x>m.l+pw*0.7?'text-anchor="end" ':''}fill="${c}">${esc(h.label||'')}</text>`; });
+ (o.hl||[]).forEach(h=>{ if(logy&&!(h.v>0)) return; const y=Y(h.v); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="${h.color||'#dc2626'}" stroke-dasharray="6 4"/><text x="${m.l+pw-4}" y="${y-4}" font-size="11" text-anchor="end" fill="${h.color||'#dc2626'}">${esc(h.label||'')}</text>`; });
+ for(const se of o.series){ if(se.y2&&!Y2) continue; const YY=se.y2?Y2:Y, P=se.pts.filter(p=>isFinite(p[0])&&isFinite(p[1])&&(se.y2||!logy||p[1]>0));
+  if(se.line!==false&&P.length>1) s+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+YY(p[1]).toFixed(1)).join('')}" fill="none" stroke="${se.color}" stroke-width="${se.w||1.6}" opacity="${se.op??.9}" ${se.dash?`stroke-dasharray="${se.dash}"`:''}><title>${esc(se.tip||'')}</title></path>`;
+  if(se.marker) P.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.r||3.5}" fill="${se.fill||se.color}" stroke="${se.stroke||'none'}"><title>${esc(p[2]||se.tip||'')}</title></circle>`); }
+ s+='</g>';
+ leg.forEach((l,i)=>{ const lx=m.l+pw+12+y2w, y=m.t+8+i*LG(15); if(l.head){ s+=`<text x="${lx}" y="${y+4}" font-size="11" font-weight="700" fill="#344054">${esc(l.name)}</text>`; return; }
+  s+=`<line x1="${lx}" x2="${lx+18}" y1="${y}" y2="${y}" stroke="${l.color}" stroke-width="2.4" ${l.dash?`stroke-dasharray="${l.dash}"`:''}/><text x="${lx+23}" y="${y+4}" font-size="11">${esc(l.name)}</text>`; });
+ s+='</svg>'; $(el).innerHTML=s; return {svg:s};
+}
+function svgToPng(svg,name){ if(!svg) return; svg=pptSvgString(svg); const m=svg.match(/viewBox="([-\d.]+)[\s,]+([-\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)"/), W=+m[3], H=+m[4], sc=2;
+ svg=svg.replace(/(<svg\b[^>]*?)\swidth="[^"]*"/,'$1').replace(/(<svg\b[^>]*?)\sheight="[^"]*"/,'$1').replace(/<svg\b/,`<svg width="${W}" height="${H}"`);
+ const img=new Image(); img.onload=()=>{ const cv=document.createElement('canvas'); cv.width=W*sc; cv.height=H*sc; const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+  cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name.replace(/[\\/:*?"<>|]/g,'_'); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); };
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('style="width:100%;height:auto"','')); }
+function dlCSV(rows,name){ const t='﻿'+rows.map(r=>r.map(v=>{ const s=typeof v==='number'?(isFinite(v)?String(v):''):String(v??''); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(',')).join('\n');
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function legendFor(cs,mode,gs){ const L=[];
+ if(mode==='grp'){ const ks=gs.filter(k=>cs.some(c=>c.g===k)); ks.forEach(k=>L.push({name:itemLabel(k,ks),color:itemColor(k)})); }
+ else { const ss=siteList().filter(s=>cs.some(c=>c.site===s)); ss.forEach(s=>L.push({name:s,color:PAL[siteList().indexOf(s)%PAL.length]}));
+  if(gs.length>1){ L.push({head:true,name:'item(線型)'}); gs.forEach((k,i)=>L.push({name:GRP.get(k).item,color:'#475467',dash:DASH[i%DASH.length]})); } }
+ return L.slice(0,28); }
+
+/* ---------- 座標軸範圍 / 間距(每張圖各自設定,留空 = 自動) ---------- */
+let AXC={}; try{ AXC=JSON.parse(localStorage.getItem('ivcv_axes')||'{}'); }catch(e){}
+const saveAX=()=>{ try{ localStorage.setItem('ivcv_axes',JSON.stringify(AXC)); }catch(e){} };
+const axStep=(st,a,b)=>st>0&&(b-a)/st<=200?st:0;
+const AXDEF={vC1:{logy:1},vC2:{},dC1:{logy:1},bdBox:{noX:1},bdNp:{noY:1},lkBox:{noX:1,logy:1},lkNp:{noY:1,logx:1},cC1:{},cC2:{}};
+function axCtl(id){ const o=AXDEF[id], A=AXC[id]||{}, v=k=>isFinite(A[k])?A[k]:'', inp=(k,ph)=>`<input type="text" data-ax="${k}" value="${v(k)}" placeholder="${ph}">`;
+ $(id+'Ax').innerHTML=`<b>座標軸</b>`+(o.noX?'':`X ${inp('xmin',o.logx?'如 1e-13':'最小')}～${inp('xmax',o.logx?'如 1e-10':'最大')} ${o.logx?'每':'間距'} ${inp('xstep','自動')}${o.logx?' 個數量級':''}${o.noY?'':'<span class="sep"></span>'}`)+
+  (o.noY?'':`Y ${inp('ymin',o.logy?'如 1e-13':'最小')}～${inp('ymax',o.logy?'如 1e-8':'最大')} ${o.logy?'每':'間距'} ${inp('ystep','自動')}${o.logy?' 個數量級':''}`)+
+  `<button data-axr="1" title="清除此圖的設定,回到自動">自動</button>`; }
+Object.keys(AXDEF).forEach(id=>{ axCtl(id);
+ $(id+'Ax').addEventListener('change',e=>{ const k=e.target.dataset.ax; if(!k) return; const t=e.target.value.trim(), n=+t; AXC[id]=AXC[id]||{};
+  if(t===''||!isFinite(n)){ delete AXC[id][k]; e.target.value=''; } else AXC[id][k]=n; saveAX(); render(); });
+ $(id+'Ax').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset.ax) e.target.blur(); });
+ $(id+'Ax').addEventListener('click',e=>{ if(!e.target.dataset.axr) return; delete AXC[id]; saveAX(); axCtl(id); render(); }); });
+
+/* ---------- 曲線選擇(全選 / 全不選 / 反選 / 依 die) ---------- */
+const SELMAP={idvg:'vSel',idvd:'dSel',cv:'cSel',vbd:'bdSel',leak:'lkSel'};
+const ctOf=t=>t==='vbd'||t==='leak'?'idvd':t;
+function shownCurves(ct){ ct=ctOf(ct); const gk=grpsOf(ct).filter(g=>g.show).map(g=>g.key); return CURVES.filter(c=>c.ct===ct&&gk.includes(c.g)); }
+function useHead(cs){ const n=cs.filter(c=>c.use).length; return `<label style="white-space:nowrap;cursor:pointer" title="全選 / 全不選"><input type="checkbox" data-ua="1" ${n&&n===cs.length?'checked':''} ${n&&n<cs.length?'data-ind="1"':''} style="vertical-align:-2px;margin-right:3px">用</label>`; }
+function renderSel(ct){
+ const el=$(SELMAP[ct]), cs=shownCurves(ct); if(!cs.length){ el.innerHTML=''; el.hidden=true; return; } el.hidden=false;
+ const all=siteList(), sites=all.filter(s=>cs.some(c=>c.site===s)), nUse=cs.filter(c=>c.use).length;
+ const st=s=>{ const a=cs.filter(c=>c.site===s), n=a.filter(c=>c.use).length; return n===0?0:n===a.length?2:1; };
+ el.innerHTML=`<b style="font-size:13px">曲線選擇</b><button data-sa="all">全選</button><button data-sa="none">全不選</button><button data-sa="inv">反選</button>`+
+  `<label style="font-size:12.5px">只看 die <select data-so="1"><option value="">—</option>${sites.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></label>`+
+  `<span class="note">依 die 勾選:</span>`+sites.map(s=>{ const k=st(s); return `<label class="die" title="勾選 / 取消此 die 的所有曲線"><input type="checkbox" data-sd="${esc(s)}" ${k===2?'checked':''} ${k===1?'data-ind="1"':''}><span class="sw" style="background:${PAL[all.indexOf(s)%PAL.length]}"></span>${esc(s)}</label>`; }).join('')+
+  `<span class="note" style="margin-left:auto">已選 ${nUse} / ${cs.length} 條</span>`;
+ el.querySelectorAll('[data-ind]').forEach(i=>i.indeterminate=true);
+}
+function setUse(ct,f){ const y=window.scrollY; shownCurves(ct).forEach(c=>c.use=f(c)); render(); window.scrollTo(0,y); }
+Object.entries(SELMAP).forEach(([ct,id])=>{ const el=$(id);
+ el.addEventListener('click',e=>{ const b=e.target.closest('[data-sa]'); if(!b) return; const a=b.dataset.sa; setUse(ct,c=>a==='all'?true:a==='none'?false:!c.use); });
+ el.addEventListener('change',e=>{ const t=e.target;
+  if(t.dataset.sd!==undefined){ const s=t.dataset.sd, on=t.checked; setUse(ct,c=>c.site===s?on:c.use); }
+  else if(t.dataset.so!==undefined&&t.value){ const s=t.value; setUse(ct,c=>c.site===s); } }); });
+['vRes','dRes','cRes'].forEach((id,i)=>$(id).addEventListener('change',e=>{ if(!e.target.dataset.ua) return; const ct=['idvg','idvd','cv'][i], on=e.target.checked; setUse(ct,()=>on); }));
+
+/* ---------- 元件表 ---------- */
+function renderGrp(){
+ const ct=ctOf(TAB), gs=grpsOf(ct);
+ $('grpCard').hidden=TAB==='help';
+ { const g0=grpsOf(ctOf(TAB)); $('grpSum').textContent=g0.length?`${g0.length} 個 item,顯示 ${g0.filter(g=>g.show).length} 個(點標題可收合)`:''; }
+ $('grpTitle').textContent=ct==='cv'?'C–V 元件(勾選 = 顯示)':ct==='idvd'?'Id–Vd 元件(勾選 = 顯示)':'Id–Vg 元件(勾選 = 顯示)';
+ if(!gs.length){ $('grpTbl').innerHTML='<div class="note" style="padding:10px">沒有這類曲線。</div>'; $('grpNote').textContent=''; return; }
+ const head=`<tr><th class="l"><input type="checkbox" id="gAll" ${gs.every(g=>g.show)?'checked':''}></th><th title="點色塊選顏色;著色選「依 item」時套用(選了顏色會自動切換)。虛線框 = 預設色">顏色</th><th class="l">Item</th><th class="l">Lot / 片</th><th>曲線</th>`+
+  (ct==='cv'?`<th>類型</th><th title="勾選 = C 已是 F/µm²">已正規化</th><th>面積 µm²</th>`:`<th>類型</th><th>W µm</th><th>L µm</th>${ct==='idvg'?'<th title="勾選 = Id 已除以 W(A/µm)">已正規化</th>':''}${ct!=='cv'?`${ct==='idvd'?'<th title="勾選 = 原始電流已除以 W(A/µm);選「÷ W」時不再除">已除 W</th>':''}<th title="選「÷ 自訂係數」時,電流除以這個數(例如面積、周長、指數)">÷ 係數</th>`:''}`)+`<th class="l">來源檔</th><th></th></tr>`;
+ $('grpTbl').innerHTML='<table class="grp">'+head+gs.map(g=>{ const n=curvesOf(g).length;
+  return `<tr><td><input type="checkbox" data-gs="${esc(g.key)}" ${g.show?'checked':''}></td><td><input type="color" data-gc="${esc(g.key)}" value="${itemColor(g.key)}" class="${g.color?'':'cdef'}" title="${g.color?'自訂顏色':'預設顏色'}(${esc(g.item)})"></td><td class="l"><b>${esc(g.item)}</b>${g.cond?` <span class="note">${esc(g.cond.meas)} Vsb=${g.cond.v}</span>`:''}</td><td class="l">${esc(g.lot)}</td><td>${n}</td>`+
+  `<td><select data-gp="${esc(g.key)}"><option value="n" ${g.pol==='n'?'selected':''}>NMOS</option><option value="p" ${g.pol==='p'?'selected':''}>PMOS</option></select></td>`+
+  (ct==='cv'?`<td><input type="checkbox" data-gn="${esc(g.key)}" ${g.norm?'checked':''}></td><td><input type="text" data-ga="${esc(g.key)}" value="${g.norm?'':isFinite(g.area)?g.area:''}" ${g.norm?'disabled placeholder="1"':''}></td>`
+   :`<td><input type="text" data-gw="${esc(g.key)}" value="${isFinite(g.W)?g.W:''}"></td><td><input type="text" data-gl="${esc(g.key)}" value="${isFinite(g.L)?g.L:''}"></td>${ct==='idvg'?`<td><input type="checkbox" data-gn="${esc(g.key)}" ${g.norm?'checked':''}></td>`:''}${ct!=='cv'?`${ct==='idvd'?`<td><input type="checkbox" data-gn="${esc(g.key)}" ${g.norm?'checked':''}></td>`:''}<td><input type="text" data-gf="${esc(g.key)}" value="${isFinite(g.fac)?g.fac:''}" placeholder="1"></td>`:''}`)+
+  `<td class="l note">${esc(g.file)}</td><td><button class="del" data-gdel="${esc(g.key)}" title="從資料中移除這個 item(${n} 條曲線),可復原">刪除</button></td></tr>`; }).join('')+'</table>';
+ $('grpNote').innerHTML=ct==='cv'?'未勾「已正規化」時請填量測面積,CET 與摻雜才會算。':ct==='idvd'?'W、L 由名稱解析,可直接修改。「已除 W」:標題含 normalized 時預設勾選,選「÷ W」時這些 item 不再除 W。「÷ 係數」:選「÷ 自訂係數」時使用,留空 = 1。':'W、L 由名稱解析,可直接修改;定電流判定 = I₀ × W/L(已正規化時為 I₀ / L)。「已正規化」= 原始 Id 已除以 W,選「÷ W」時這些 item 不再除。「÷ 係數」:選「÷ 自訂係數」時使用,留空 = 1。';
+}
+const COLSEL={idvg:'vCol',idvd:'dCol',cv:'cCol'};
+$('grpTbl').addEventListener('input',e=>{ const t=e.target; if(t.dataset.gc===undefined) return; const g=GRP.get(t.dataset.gc); if(!g) return;
+ g.color=t.value; GCOL[g.key]=t.value; saveGC(); t.classList.remove('cdef');
+ const sel=$(COLSEL[g.ct]); if(sel&&sel.value!=='grp'&&TAB!=='vbd'&&TAB!=='leak'){ sel.value='grp'; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+ clearTimeout(window._gcT); window._gcT=setTimeout(render,60); });
+$('grpTbl').addEventListener('click',e=>{ const b=e.target.closest('[data-gdel]'); if(!b) return; delGroups([b.dataset.gdel]); });
+let UNDO=[];
+function reindex(){ CURVES.forEach((c,i)=>c.id=i); FILES=[...new Set(CURVES.map(c=>c.file))]; }
+function delGroups(keys){ keys=keys.filter(k=>GRP.has(k)); if(!keys.length) return; const ks=new Set(keys);
+ const gr=keys.map(k=>GRP.get(k)), cu=CURVES.filter(c=>ks.has(c.g));
+ UNDO.push({gr,cu}); CURVES=CURVES.filter(c=>!ks.has(c.g)); keys.forEach(k=>GRP.delete(k)); reindex(); status(); render(); showUndo(); }
+function showUndo(){ const u=UNDO[UNDO.length-1], el=$('gUndo'); if(!u){ el.hidden=true; el.innerHTML=''; return; }
+ el.hidden=false; el.innerHTML=`已刪除 ${u.gr.length===1?esc(u.gr[0].item)+'('+esc(u.gr[0].lot)+')':u.gr.length+' 個 item'},${u.cu.length} 條曲線 <button id="gUndoB">復原</button>${UNDO.length>1?`<span>(還可再復原 ${UNDO.length-1} 次)</span>`:''}`; }
+$('grpBar').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+ if(b.id==='gUndoB'){ const u=UNDO.pop(); if(!u) return; u.gr.forEach(g=>GRP.set(g.key,g)); CURVES=CURVES.concat(u.cu); reindex(); status(); render(); showUndo(); }
+ else if(b.id==='gAdd') $('file').click();
+ else if(b.id==='gDelOff'){ const off=grpsOf(ctOf(TAB)).filter(g=>!g.show).map(g=>g.key); if(!off.length){ alert('目前沒有未勾選的 item。先在下表取消勾選要刪除的 item。'); return; } delGroups(off); }
+ else if(b.id==='gColReset'){ grpsOf(ctOf(TAB)).forEach(g=>{ g.color=''; delete GCOL[g.key]; }); saveGC(); render(); } });
+$('grpTbl').addEventListener('change',e=>{ const t=e.target, d=t.dataset; if(d.gc!==undefined) return;
+ if(t.id==='gAll'){ grpsOf(ctOf(TAB)).forEach(g=>g.show=t.checked); renderGrp(); render(); return; }
+ const k=d.gs||d.gp||d.gn||d.ga||d.gw||d.gl||d.gf; const g=GRP.get(k); if(!g) return;
+ if(d.gs!==undefined) g.show=t.checked;
+ if(d.gp!==undefined) g.pol=t.value;
+ if(d.gn!==undefined){ g.norm=t.checked; if(g.ct==='cv'){ if(g.norm) g.area=1; else g.area=NaN; } renderGrp(); }
+ if(d.gf!==undefined) g.fac=+t.value>0?+t.value:NaN;
+ if(d.ga!==undefined) g.area=+t.value||NaN;
+ if(d.gw!==undefined) g.W=+t.value||NaN;
+ if(d.gl!==undefined) g.L=+t.value||NaN;
+ saveGrp(g); render(); });
+
+/* ---------- Id–Vg ---------- */
+let VNORM={mode:'raw',unit:'A/單位'}; try{ Object.assign(VNORM,JSON.parse(localStorage.getItem('ivcv_vnorm')||'{}')); }catch(e){}
+const saveVN=()=>{ try{ localStorage.setItem('ivcv_vnorm',JSON.stringify(VNORM)); }catch(e){} };
+function vgFac(g){ if(VNORM.mode==='w') return g.norm?1:(g.W>0?g.W:NaN); if(VNORM.mode==='f') return g.fac>0?g.fac:1; return 1; }
+const vgUnit=()=>VNORM.mode==='w'?'A/µm':VNORM.mode==='f'?(VNORM.unit||'A/單位'):'A';
+function extractIV(c,g,S){ const fac=S.fac??1;
+ const sgn=g.pol==='p'?-1:1, d=c.d.map(p=>[sgn*p[0],Math.abs(p[1])/fac]).sort((a,b)=>a[0]-b[0]);
+ const WL=isFinite(g.W)&&isFinite(g.L)&&g.L>0?(g.norm?1/g.L:g.W/g.L):NaN, Icc=S.I0*1e-6*(isFinite(WL)?WL:1)/fac;
+ const gm=d.map((p,i)=>{ const a=d[Math.max(0,i-1)], b=d[Math.min(d.length-1,i+1)]; return (b[1]-a[1])/(b[0]-a[0]||1); });
+ let k=0; gm.forEach((v,i)=>{ if(v>gm[k]) k=i; }); let vgm=d[k][0], gmx=gm[k];
+ if(k>0&&k<d.length-1){ const y0=gm[k-1],y1=gm[k],y2=gm[k+1],h=d[k+1][0]-d[k][0],den=y0-2*y1+y2; if(den<0){ const dx=0.5*(y0-y2)/den*h; vgm=d[k][0]+dx; gmx=y1-0.25*(y0-y2)*dx/h; } }
+ const elr=vgm-interpLin(d,vgm)/gmx-Math.abs(S.vd)/2;
+ let cc=NaN; for(let i=0;i<d.length-1;i++){ const a=d[i][1],b=d[i+1][1]; if(a>0&&a<Icc&&b>=Icc){ cc=d[i][0]+Math.log(Icc/a)/Math.log(b/a)*(d[i+1][0]-d[i][0]); break; } }
+ // SS:10 pA 以上、定電流以下
+ const floor=Math.max(1e-11*(g.norm&&isFinite(g.W)?1/g.W:1)/fac,20*median(d.slice(0,3).map(p=>p[1]).filter(v=>v>0))||0);
+ let ssMin=Infinity; const win=[];
+ for(let i=0;i<d.length-1;i++){ const a=d[i][1],b=d[i+1][1]; if(a>=floor&&b<=Icc*1.0001&&b>a){ const s=(d[i+1][0]-d[i][0])/Math.log10(b/a)*1000; if(s<ssMin) ssMin=s; } if(d[i][1]>=floor&&d[i][1]<=Icc) win.push(d[i]); }
+ let ssFit=NaN; if(win.length>=3){ const xs=win.map(p=>Math.log10(p[1])), y=win.map(p=>p[0]), n=xs.length, mx=xs.reduce((a,b)=>a+b)/n, my=y.reduce((a,b)=>a+b)/n; let sxy=0,sxx=0; for(let i=0;i<n;i++){ sxy+=(xs[i]-mx)*(y[i]-my); sxx+=(xs[i]-mx)**2; } ssFit=sxy/sxx*1000; }
+ const vmax=d[d.length-1][0], von=isFinite(S.von)?Math.abs(S.von):vmax;
+ const ion=interpLin(d,von), ioff=interpLin(d,sgn*S.voff);
+ const flags=[]; if(isFinite(ioff)&&isFinite(ion)&&ion>=Icc&&ioff/ion>1e-3) flags.push('關不掉(Ioff/Ion '+fe(ioff/ion,2)+')');
+ if(k===d.length-1) flags.push('gm 峰在掃描端點'); if(!isFinite(cc)) flags.push(isFinite(ion)&&ion<Icc?'掃描範圍內未導通':'未達定電流');
+ if(!isFinite(ssMin)) flags.push('無次臨界區');
+ return {fac,sgn,d,gm,gmx,vgm:sgn*vgm,elr:sgn*elr,cc:sgn*cc,vt:S.meth==='elr'?sgn*elr:sgn*cc,ss:isFinite(ssMin)?ssMin:NaN,ssFit,ion,ioff,onoff:ion/ioff,Icc,flags,elrRaw:elr,vgmRaw:vgm};
+}
+let V_LAST={};
+const vx=v=>$('vAx').checked&&isFinite(v)?Math.abs(v):v, dx=v=>$('dAx').checked&&isFinite(v)?Math.abs(v):v;
+try{ const a=JSON.parse(localStorage.getItem('ivcv_abs')||'{}'); ['vAx','vAy','dAx'].forEach(k=>{ if(a[k]!==undefined) $(k).checked=a[k]; }); }catch(e){}
+const saveAbs=()=>{ try{ localStorage.setItem('ivcv_abs',JSON.stringify({vAx:$('vAx').checked,vAy:$('vAy').checked,dAx:$('dAx').checked})); }catch(e){} };
+function ivS(){ return {meth:$('vMeth').value,I0:+$('vI0').value||0.1,vd:+$('vVd').value||0,voff:+$('vOff').value||0,von:$('vOn').value===''?NaN:+$('vOn').value}; }
+function renderIdVg(){
+ VNORM.mode=$('vNorm').value; VNORM.unit=$('vUnit').value.trim()||'A/單位'; saveVN(); $('vUnitW').hidden=VNORM.mode!=='f';
+ const S=ivS(), gs0=grpsOf('idvg').filter(g=>g.show), noNorm=gs0.filter(g=>!isFinite(vgFac(g))), gs=gs0.filter(g=>isFinite(vgFac(g))), gkeys=gs.map(g=>g.key), mode=$('vCol').value;
+ const cs=CURVES.filter(c=>c.ct==='idvg'&&gkeys.includes(c.g));
+ cs.forEach(c=>c.r=extractIV(c,GRP.get(c.g),{...S,fac:vgFac(GRP.get(c.g))}));
+ const use=cs.filter(c=>c.use);
+ const U=VNORM.mode==='raw'&&gs.some(g=>g.norm)?'A/µm':vgUnit(), unit=`|Id| (${U})`, gmU=U.replace(/^A/,'S');
+ saveAbs(); const ya=$('vAy').checked, xLab=$('vAx').checked?'|Vg| (V)':'Vg (V)';
+ const s1=use.map(c=>({color:colorFor(c,mode,gkeys),dash:dashFor(c,mode,gkeys),pts:c.r.d.map(p=>[vx(c.r.sgn*p[0]),p[1]]),tip:`${c.item} ${c.site}`}));
+ if($('vMk').checked) use.forEach(c=>{ if(isFinite(c.r.cc)) s1.push({color:colorFor(c,mode,gkeys),line:false,marker:true,r:3.5,stroke:'#111',pts:[[vx(c.r.cc),c.r.Icc,`${c.item} ${c.site}\nVt(cc) = ${f2(vx(c.r.cc))} V`]]}); });
+ const legend=legendFor(use,mode,gkeys);
+ V_LAST.c1=chart('vC1',{title:'|Id| – '+($('vAx').checked?'|Vg|':'Vg')+'(log)',xl:xLab,yl:unit,logy:true,series:s1,legend,yFloor:1e-14,hl:use.length&&new Set(use.map(c=>c.r.Icc)).size===1?[{v:use[0].r.Icc,label:'定電流 '+fe(use[0].r.Icc,2),color:'#98a2b3'}]:[]});
+ const sI=c=>{ let k=0; c.d.forEach((p,i)=>{ if(Math.abs(p[1])>Math.abs(c.d[k][1])) k=i; }); return ya||c.d[k][1]>=0?1:-1; };
+ const s2=[]; use.forEach(c=>{ const col=colorFor(c,mode,gkeys), dash=dashFor(c,mode,gkeys), f=c.r.fac; s2.push({color:col,dash,pts:c.d.map(p=>[vx(p[0]),(ya?Math.abs(p[1]):p[1])/f]).sort((a,b)=>a[0]-b[0]),tip:`${c.item} ${c.site}`}); });
+ if($('vGm').checked&&use.length) use.forEach(c=>s2.push({y2:true,color:colorFor(c,mode,gkeys),dash:'3 3',w:1.2,op:.7,pts:c.r.gm.map((g,i)=>[vx(c.r.sgn*c.r.d[i][0]),sI(c)*g]),tip:`gm ${c.item} ${c.site}`}));
+ if($('vMk').checked&&S.meth==='elr') use.forEach(c=>{ if(isFinite(c.r.elr)) s2.push({color:colorFor(c,mode,gkeys),line:false,marker:true,stroke:'#111',pts:[[vx(c.r.elr),0,`Vt(ELR) = ${f2(vx(c.r.elr))} V`]]}); });
+ V_LAST.c2=chart('vC2',{title:(ya?'|Id|':'Id')+' – '+($('vAx').checked?'|Vg|':'Vg')+'(線性)'+($('vGm').checked?',虛線 = gm(右軸)':''),xl:xLab,yl:ya?unit:unit.replace('|Id|','Id'),y2l:`gm (${gmU})`,series:s2,legend,y0:true});
+ // 結果表
+ const byG=new Map(); cs.forEach(c=>{ if(!byG.has(c.g)) byG.set(c.g,[]); byG.get(c.g).push(c); });
+ const z=(c,key)=>{ const arr=byG.get(c.g).filter(x=>x.use).map(x=>x.r[key]); return Math.abs(rz(c.r[key],arr))>3.5&&arr.length>=4; };
+ const cell=(c,key,txt)=>`<td class="${c.use&&z(c,key)?'bad':''}">${txt}</td>`;
+ $('vRes').innerHTML=`<table><tr><th class="l">${useHead(cs)}</th><th class="l">Item</th><th class="l">Site</th><th>型</th><th>Vt (V)</th><th>Vt(cc)</th><th>Vt(ELR)</th><th>SS min (mV/dec)</th><th>SS fit</th><th>gm max (${gmU})</th><th>Vg@gm</th><th>Ion (${U})</th><th>Ioff (${U})</th><th>Ion/Ioff</th>${VNORM.mode!=='raw'?'<th>÷</th>':''}<th class="l">備註</th></tr>`+
+  cs.map(c=>`<tr style="${c.use?'':'opacity:.45'}"><td><input type="checkbox" data-cu="${c.id}" ${c.use?'checked':''}></td><td class="l"><span class="sw" style="background:${colorFor(c,mode,gkeys)}"></span>${esc(c.item)}</td><td class="l">${esc(c.site)}</td><td>${GRP.get(c.g).pol.toUpperCase()}</td>`+
+   cell(c,'vt',f2(vx(c.r.vt)))+cell(c,'cc',f2(vx(c.r.cc)))+cell(c,'elr',f2(vx(c.r.elr)))+cell(c,'ss',f2(c.r.ss,1))+`<td>${f2(c.r.ssFit,1)}</td>`+cell(c,'gmx',fe(c.r.gmx))+`<td>${f2(vx(c.r.vgm),2)}</td>`+cell(c,'ion',fe(c.r.ion))+cell(c,'ioff',fe(c.r.ioff))+`<td>${fe(c.r.onoff,2)}</td>${VNORM.mode!=='raw'?`<td>${+c.r.fac.toPrecision(4)}</td>`:''}<td class="l flag">${c.r.flags.join(';')}</td></tr>`).join('')+'</table>';
+ // 統計(欄位與「各曲線萃取結果」一致)
+ const KS=[['vt','Vt (V)',vx,'v'],['cc','Vt(cc) (V)',vx,'v'],['elr','Vt(ELR) (V)',vx,'v'],['ss','SS min (mV/dec)',null,'s'],['ssFit','SS fit (mV/dec)',null,'s'],
+  ['gmx',`gm max (${gmU})`,null,'e'],['vgm','Vg@gm (V)',vx,'v'],['ion',`Ion (${U})`,null,'e'],['ioff',`Ioff (${U})`,null,'e'],['onoff','Ion/Ioff',null,'e']];
+ const fmK=(t,v)=>t==='v'?f2(v):t==='s'?f2(v,1):fe(v);
+ V_SUM=[...byG.entries()].map(([k,a])=>{ const g=GRP.get(k), u=a.filter(c=>c.use), st={};
+  KS.forEach(([kk,_,tf,t])=>{ const v=u.map(c=>tf?tf(c.r[kk]):c.r[kk]).filter(isFinite), md=median(v), sg=sd(v); st[kk]={med:md,sd:sg,cv:t==='e'&&isFinite(sg)&&md?sg/Math.abs(md)*100:NaN,n:v.length}; });
+  const vts=u.map(c=>vx(c.r.vt)).filter(isFinite);
+  return {item:g.item,pol:g.pol.toUpperCase(),n:u.length,nAll:a.length,W:g.W,L:g.L,fac:vgFac(g),st,vmin:vts.length?Math.min(...vts):NaN,vmax:vts.length?Math.max(...vts):NaN,nFlag:u.filter(c=>c.r.flags.length).length}; });
+ V_KS=KS;
+ $('vSum').innerHTML=`<table><tr><th class="l">Item</th><th>型</th><th>N</th><th>W/L</th>${VNORM.mode!=='raw'?'<th>÷</th>':''}${KS.map(k=>`<th>${k[1]}<br>中位數</th><th>${k[3]==='e'?'CV%':'σ'}</th>`).join('')}<th>Vt 範圍</th><th>有備註</th></tr>`+
+  V_SUM.map(r=>`<tr><td class="l"><b>${esc(r.item)}</b></td><td>${r.pol}</td><td>${r.n}${r.n<r.nAll?`<span class="note">/${r.nAll}</span>`:''}</td><td>${isFinite(r.W)?r.W:'?'}/${isFinite(r.L)?r.L:'?'}</td>${VNORM.mode!=='raw'?`<td>${+r.fac.toPrecision(4)}</td>`:''}`+
+   KS.map(([kk,_,__,t])=>{ const o=r.st[kk]; return `<td>${fmK(t,o.med)}</td><td>${t==='e'?(isFinite(o.cv)?o.cv.toFixed(1)+'%':'—'):fmK(t,o.sd)}</td>`; }).join('')+
+   `<td>${isFinite(r.vmin)?f2(r.vmin)+' ~ '+f2(r.vmax):'—'}</td><td class="${r.nFlag?'flag':''}">${r.nFlag||0}</td></tr>`).join('')+'</table><div class="note">欄位與下方「各曲線萃取結果」相同;電流類(gm、Ion、Ioff、Ion/Ioff)以變異係數 CV% 表示離散。「有備註」= 該 item 中有萃取備註(關不掉、未導通等)的曲線數。</div>';
+ V_CUR=cs; $('vResCnt').textContent=`(${cs.length} 條,${cs.filter(c=>c.use).length} 條使用中 — 點此${$('vResBox').open?'收起':'展開'})`;
+ const warn=[]; const bad=cs.filter(c=>c.use&&c.r.flags.some(f=>f.startsWith('關不掉')));
+ if(bad.length) warn.push(`<b>${bad.length} 條曲線關不掉</b>(Vg = ${S.voff} V 時電流仍超過 Ion 的 0.1%):`+[...new Set(bad.map(c=>c.item))].map(esc).join('、')+'。可能是 punch-through、S/D 漏電或閘極漏電,可對照同元件加基極偏壓的曲線(下方 Body effect)。');
+ if(noNorm.length) warn.unshift(`<b>無法正規化(未畫出):</b>${noNorm.map(g=>esc(g.item)).join('、')} — 請在上方元件表填 W,或勾「已正規化」。`);
+ $('vWarn').hidden=!warn.length; $('vWarn').innerHTML=warn.join('<br>');
+ renderBody(cs);
+}
+let V_SUM=[], V_KS=[], V_CUR=[], BODY_LAST={rows:[]};
+let BSC={}; try{ BSC=JSON.parse(localStorage.getItem('ivcv_bsc')||'{}'); }catch(e){}
+const dvt=vt=>{ const f=vt.filter(isFinite); return f.length>=2?Math.abs(f[f.length-1])-Math.abs(vt[0]):NaN; };
+$('bTbl').addEventListener('change',e=>{ const d=e.target.dataset.bs; if(d===undefined) return; BSC[d]=+e.target.value||1; try{ localStorage.setItem('ivcv_bsc',JSON.stringify(BSC)); }catch(x){} render(); });
+function renderBody(cs){
+ const phi=+$('bPhi').value||0.8, tox=+$('bTox').value;
+ const devs=new Map(); cs.filter(c=>c.use).forEach(c=>{ const g=GRP.get(c.g); if(!g.cond) return; const key=g.cond.meas.replace(/\d/g,'')+'|'+g.cond.dev; if(!devs.has(key)) devs.set(key,new Map()); const m=devs.get(key); if(!m.has(g.cond.v)) m.set(g.cond.v,[]); m.get(g.cond.v).push(c); });
+ const rows=[];
+ devs.forEach((m,key)=>{ if(m.size<2) return; const vs=[...m.keys()].sort((a,b)=>a-b), dev=key.split('|')[1], sc=BSC[dev]??1;
+  const sites=[...new Set([...m.values()].flat().map(c=>c.site))];
+  const per=sites.map(s=>{ const pts=vs.map(v=>{ const c=m.get(v).find(x=>x.site===s); return c&&isFinite(c.r.vt)?[Math.abs(v*sc),Math.abs(c.r.vt)]:null; }).filter(Boolean);
+   if(pts.length<2) return {s,vt:vs.map(v=>{ const c=m.get(v).find(x=>x.site===s); return c?c.r.vt:NaN; }),g:NaN};
+   const X=pts.map(p=>Math.sqrt(phi+p[0])-Math.sqrt(phi)), Yv=pts.map(p=>p[1]), n=X.length, mx=X.reduce((a,b)=>a+b)/n, my=Yv.reduce((a,b)=>a+b)/n;
+   let sxy=0,sxx=0; for(let i=0;i<n;i++){ sxy+=(X[i]-mx)*(Yv[i]-my); sxx+=(X[i]-mx)**2; } const gam=sxy/sxx;
+   return {s,vt:vs.map(v=>{ const c=m.get(v).find(x=>x.site===s); return c?c.r.vt:NaN; }),g:gam,v0:my-gam*mx}; });
+  rows.push({dev,vs,per,sc});
+ });
+ BODY_LAST={rows,phi,tox}; if(!rows.length){ $('bTbl').innerHTML='<div class="note" style="padding:8px">沒有可配對的不同 Vsb 量測(名稱需像 VTL_0G_xxx / VTL_10G_xxx)。</div>'; return; }
+ const Cox=tox>0?eOx/(tox*1e-8):NaN, Nof=g=>isFinite(Cox)&&g>0?(g*Cox)**2/(2*q*eSi):NaN;
+ $('bTbl').innerHTML=rows.map(r=>{ const gmed=median(r.per.map(p=>p.g));
+  const sc=r.sc; return `<table style="margin-bottom:10px"><tr><th class="l">${esc(r.dev)} <label class="note" style="font-weight:400" title="名稱中的數字 × 倍率 = |Vsb|">Vsb = 名稱數字 × <input type="number" data-bs="${esc(r.dev)}" value="${sc}" step="0.1" style="width:60px"></label></th>${r.vs.map(v=>`<th>Vt @ Vsb=${+(v*sc).toPrecision(4)} V</th>`).join('')}<th>ΔVt(最大有效 Vsb)</th><th>γ (V<sup>½</sup>)</th>${isFinite(Cox)?'<th>N (cm⁻³)</th>':''}</tr>`+
+  r.per.map(p=>`<tr><td class="l">${esc(p.s)}</td>${p.vt.map(v=>`<td>${f2(vx(v))}</td>`).join('')}<td>${f2(dvt(p.vt))}</td><td>${f2(p.g)}</td>${isFinite(Cox)?`<td>${fe(Nof(p.g))}</td>`:''}</tr>`).join('')+
+  `<tr style="background:#f9fafb;font-weight:700"><td class="l">中位數</td>${r.vs.map((v,i)=>`<td>${f2(vx(median(r.per.map(p=>p.vt[i]))))}</td>`).join('')}<td>${f2(median(r.per.map(p=>dvt(p.vt))))}</td><td>${f2(gmed)}</td>${isFinite(Cox)?`<td>${fe(Nof(gmed))}</td>`:''}</tr></table>`; }).join('');
+}
+$('vRes').addEventListener('change',e=>{ const id=e.target.dataset.cu; if(id===undefined) return; CURVES[+id].use=e.target.checked; render(); });
+/* ---------- 離線多工作表 Excel (.xlsx) 匯出 ---------- */
+const CRC_TBL=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(bytes){ let c=0xffffffff; for(let i=0;i<bytes.length;i++) c=CRC_TBL[(c^bytes[i])&0xff]^(c>>>8); return (c^0xffffffff)>>>0; }
+function makeZip(entries){
+ const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
+ entries.forEach(([name,content])=>{
+  const nb=enc.encode(name), data=typeof content==='string'?enc.encode(content):content, crc=crc32(data), sz=data.length;
+  const lh=new Uint8Array(30+nb.length), lv=new DataView(lh.buffer);
+  lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true); lv.setUint16(8,0,true);
+  lv.setUint32(14,crc,true); lv.setUint32(18,sz,true); lv.setUint32(22,sz,true); lv.setUint16(26,nb.length,true);
+  lh.set(nb,30); parts.push(lh,data);
+  const ch=new Uint8Array(46+nb.length), cv=new DataView(ch.buffer);
+  cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true);
+  cv.setUint32(16,crc,true); cv.setUint32(20,sz,true); cv.setUint32(24,sz,true); cv.setUint16(28,nb.length,true); cv.setUint32(42,offset,true);
+  ch.set(nb,46); central.push(ch); offset+=lh.length+sz;
+ });
+ const cdSize=central.reduce((a,b)=>a+b.length,0);
+ const eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+ ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true); ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true);
+ return new Blob([...parts,...central,eocd],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xEsc=s=>String(s??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function xCol(i){ let s='', n=i+1; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
+function xSheetName(name,used){
+ let base=String(name||'Sheet').replace(/[\\\/?*\[\]:]/g,'_').trim().slice(0,31)||'Sheet';
+ let cand=base, k=2;
+ while(used.has(cand)){ const sfx='_'+k++; cand=base.slice(0,31-sfx.length)+sfx; }
+ used.add(cand); return cand;
+}
+function buildXlsxStyles(){
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="5">
+ <numFmt numFmtId="164" formatCode="0.00"/>
+ <numFmt numFmtId="165" formatCode="0.0%"/>
+ <numFmt numFmtId="166" formatCode="0.00E+00"/>
+ <numFmt numFmtId="167" formatCode="#,##0"/>
+ <numFmt numFmtId="168" formatCode="0.000"/>
+</numFmts>
+<fonts count="6">
+ <font><sz val="10"/><color rgb="FF1F2937"/><name val="Arial"/></font>
+ <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>
+ <font><b/><sz val="10"/><color rgb="FF991B1B"/><name val="Arial"/></font>
+ <font><b/><sz val="10"/><color rgb="FF92400E"/><name val="Arial"/></font>
+ <font><b/><sz val="10"/><color rgb="FF166534"/><name val="Arial"/></font>
+ <font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Arial"/></font>
+</fonts>
+<fills count="8">
+ <fill><patternFill patternType="none"/></fill>
+ <fill><patternFill patternType="gray125"/></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FF1E293B"/></patternFill></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>
+ <fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>
+</fills>
+<borders count="2">
+ <border><left/><right/><top/><bottom/><diagonal/></border>
+ <border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="19">
+ <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+ <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="0" fontId="5" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+ <xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="166" fontId="2" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="167" fontId="2" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="164" fontId="2" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+ <xf numFmtId="168" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+}
+function buildWorksheetXml(sheet){
+ const rows=sheet.rows||[], nCols=rows.reduce((m,r)=>Math.max(m,r.length),1);
+ const widths=new Array(nCols).fill(8);
+ rows.slice(0,600).forEach(r=>r.forEach((cell,ci)=>{
+  const val=(cell&&typeof cell==='object')?cell.v:cell;
+  if(val===null||val===undefined) return;
+  const s=typeof val==='number'?(isFinite(val)?fe(val):''):String(val);
+  let len=0; for(const ch of s) len+=ch.charCodeAt(0)>127?2:1;
+  widths[ci]=Math.min(48,Math.max(widths[ci],len+3));
+ }));
+ if(sheet.widths) sheet.widths.forEach((w,i)=>{ if(w&&i<widths.length) widths[i]=w; });
+ const parts=[`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`];
+ if(sheet.freeze) parts.push(`<sheetViews><sheetView${sheet.selected?' tabSelected="1"':''} workbookViewId="0"><pane ySplit="${sheet.freeze}" topLeftCell="A${sheet.freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`);
+ else if(sheet.selected) parts.push(`<sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews>`);
+ parts.push('<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>');
+ for(let ri=0;ri<rows.length;ri++){
+  const r=rows[ri], rn=ri+1, isHdr=sheet.headerRow===rn;
+  let rXml=`<row r="${rn}"${isHdr?' ht="22" customHeight="1"':''}>`;
+  for(let ci=0;ci<r.length;ci++){
+   const raw=r[ci]; if(raw===null||raw===undefined) continue;
+   const obj=(typeof raw==='object')?raw:{v:raw};
+   const v=obj.v; if(v===null||v===undefined||(typeof v==='number'&&!isFinite(v))) continue;
+   const ref=xCol(ci)+rn, st=obj.s!==undefined?obj.s:(isHdr?1:(typeof v==='number'?(ri%2?2:4):(ri%2?0:3)));
+   if(typeof v==='number') rXml+=`<c r="${ref}" s="${st}"><v>${v}</v></c>`;
+   else rXml+=`<c r="${ref}" t="inlineStr" s="${st}"><is><t>${xEsc(v)}</t></is></c>`;
+  }
+  parts.push(rXml+'</row>');
+ }
+ parts.push('</sheetData>');
+ if(sheet.autoFilter&&rows.length>=1) parts.push(`<autoFilter ref="A1:${xCol(nCols-1)}${rows.length}"/>`);
+ parts.push('</worksheet>');
+ return parts.join('');
+}
+function buildWorkbookXlsx(sheets){
+ const used=new Set(), named=sheets.map((sh,i)=>({...sh,safeName:xSheetName(sh.name,used),selected:i===0}));
+ const entries=[
+  ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${named.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${named.map((sh,i)=>`<sheet name="${xEsc(sh.safeName)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${named.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${named.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',buildXlsxStyles()]
+ ];
+ named.forEach((sh,i)=>entries.push([`xl/worksheets/sheet${i+1}.xml`,buildWorksheetXml(sh)]));
+ return makeZip(entries);
+}
+
+function dlBlob(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); }
+function exportIdVgXlsx(){
+ if(!V_CUR.length){ alert('沒有 Id–Vg 資料'); return; }
+ const num=(v,st)=>({v:isFinite(v)?v:null,s:st}), S=ivS(), U=vgUnit();
+ // 1. 各 item 統計
+ const h1=['Item','型','N(使用)','N(全部)','W (µm)','L (µm)',...(VNORM.mode!=='raw'?['÷']:[])];
+ V_KS.forEach(([_,lab,__,t])=>{ h1.push(lab+' 中位數'); h1.push(t==='e'?lab+' CV%':lab+' σ'); });
+ h1.push('Vt min','Vt max','有備註曲線數');
+ const r1=[h1]; V_SUM.forEach(r=>{ const row=[r.item,r.pol,{v:r.n,s:11},{v:r.nAll,s:11},num(r.W,2),num(r.L,2),...(VNORM.mode!=='raw'?[num(r.fac,2)]:[])];
+  V_KS.forEach(([kk,_,__,t])=>{ const o=r.st[kk]; row.push(num(o.med,t==='e'?12:t==='s'?13:18)); row.push(t==='e'?num(o.cv,13):num(o.sd,t==='s'?13:18)); });
+  row.push(num(r.vmin,18),num(r.vmax,18),{v:r.nFlag,s:r.nFlag?16:11}); r1.push(row); });
+ // 2. 各曲線萃取結果
+ const r2=[['使用','Item','Site','Lot','型','Vt (V)','Vt(cc) (V)','Vt(ELR) (V)','SS min (mV/dec)','SS fit (mV/dec)',`gm max (${U.replace(/^A/,'S')})`,'Vg@gm (V)',`Ion (${U})`,`Ioff (${U})`,'Ion/Ioff','÷','備註','來源檔']];
+ V_CUR.forEach(c=>{ const r=c.r; r2.push([c.use?'Y':'N',c.item,c.site,c.lot,GRP.get(c.g).pol.toUpperCase(),num(vx(r.vt),18),num(vx(r.cc),18),num(vx(r.elr),18),num(r.ss,13),num(r.ssFit,13),num(r.gmx,12),num(vx(r.vgm),18),num(r.ion,12),num(r.ioff,12),num(r.onoff,12),num(r.fac,2),{v:r.flags.join(';'),s:r.flags.length?6:0},c.file]); });
+ // 3. Body effect
+ const r3=[]; const B=BODY_LAST, Cox=B.tox>0?eOx/(B.tox*1e-8):NaN, Nof=g=>isFinite(Cox)&&g>0?(g*Cox)**2/(2*q*eSi):NaN;
+ if(!B.rows||!B.rows.length) r3.push(['沒有可配對的不同 Vsb 量測']);
+ else B.rows.forEach((r,bi)=>{ if(bi) r3.push([]);
+  r3.push([{v:`${r.dev}(Vsb = 名稱數字 × ${r.sc};2φF = ${B.phi} V${B.tox>0?`;tox = ${B.tox} Å`:''})`,s:10}]);
+  r3.push([{v:'Site',s:1},...r.vs.map(v=>({v:`Vt @ Vsb=${+(v*r.sc).toPrecision(4)} V`,s:1})),{v:'ΔVt (V)',s:1},{v:'γ (V^½)',s:1},...(isFinite(Cox)?[{v:'N (cm⁻³)',s:1}]:[])]);
+  r.per.forEach(p=>r3.push([p.s,...p.vt.map(v=>num(vx(v),18)),num(dvt(p.vt),18),num(p.g,18),...(isFinite(Cox)?[num(Nof(p.g),12)]:[])]));
+  const gmed=median(r.per.map(p=>p.g));
+  r3.push([{v:'中位數',s:9},...r.vs.map((v,i)=>num(vx(median(r.per.map(p=>p.vt[i]))),18)),num(median(r.per.map(p=>dvt(p.vt))),18),num(gmed,18),...(isFinite(Cox)?[num(Nof(gmed),12)]:[])]); });
+ // 4. 分析設定
+ const r4=[['項目','設定'],['Vt 方法',S.meth==='elr'?'最大 gm 外插(ELR)':'定電流'],['定電流 I₀ (µA × W/L)',S.I0],['Vd(ELR 修正) (V)',S.vd],['Ioff 取 Vg (V)',S.voff],['Ion 取 |Vg| (V)',isFinite(S.von)?S.von:'最大'],
+  ['電流正規化',VNORM.mode==='w'?'÷ W':VNORM.mode==='f'?'÷ 自訂係數':'不正規化'],['電流單位',U],['X 軸取絕對值',$('vAx').checked?'是':'否'],['2φF (V)',+$('bPhi').value||0.8],['tox (Å)',+$('bTox').value||''],['來源檔',[...new Set(V_CUR.map(c=>c.file))].join('、')],['匯出時間',new Date().toLocaleString('zh-TW')]];
+ const blob=buildWorkbookXlsx([
+  {name:'各item統計',rows:r1,headerRow:1,freeze:1,autoFilter:true},
+  {name:'各曲線萃取結果',rows:r2,headerRow:1,freeze:1,autoFilter:true},
+  {name:'Body effect',rows:r3},
+  {name:'分析設定',rows:r4,headerRow:1,widths:[26,60]}]);
+ dlBlob(blob,'IdVg_analysis.xlsx');
+}
+$('vXlsx').onclick=exportIdVgXlsx;
+$('vResBox').addEventListener('toggle',()=>{ try{ localStorage.setItem('ivcv_resopen',$('vResBox').open?'1':'0'); }catch(e){} const t=$('vResCnt').textContent; $('vResCnt').textContent=t.replace(/點此(展開|收起)/,'點此'+($('vResBox').open?'收起':'展開')); });
+try{ $('vResBox').open=localStorage.getItem('ivcv_resopen')==='1'; }catch(e){}
+$('vNorm').value=VNORM.mode; $('vUnit').value=VNORM.unit;
+['vMeth','vI0','vVd','vOff','vOn','vCol','vGm','vMk','vAx','vAy','vNorm','vUnit'].forEach(id=>$(id).addEventListener('input',render));
+['bPhi','bTox'].forEach(id=>$(id).addEventListener('input',render));
+$('vDl1').onclick=()=>svgToPng(V_LAST.c1&&V_LAST.c1.svg,'IdVg_log.png'); $('vDl2').onclick=()=>svgToPng(V_LAST.c2&&V_LAST.c2.svg,'IdVg_lin.png');
+$('vExp').onclick=()=>{ const cs=CURVES.filter(c=>c.ct==='idvg'&&c.r&&GRP.get(c.g).show); dlCSV([['item','site','lot','pol','use','I_unit','norm_divisor','Vt','Vt_cc','Vt_ELR','SS_min_mVdec','SS_fit','gm_max','Vg_at_gm','Ion','Ioff','Ion_Ioff','flags'],...cs.map(c=>[c.item,c.site,c.lot,GRP.get(c.g).pol,c.use?1:0,vgUnit(),c.r.fac,c.r.vt,c.r.cc,c.r.elr,c.r.ss,c.r.ssFit,c.r.gmx,c.r.vgm,c.r.ion,c.r.ioff,c.r.onoff,c.r.flags.join(';')])],'IdVg_results.csv'); };
+
+/* ---------- Id–Vd ---------- */
+// Id–Vd 正規化:回傳電流要除的數(NaN = 無法正規化)
+let DNORM={mode:'raw',unit:'A/單位'}; try{ Object.assign(DNORM,JSON.parse(localStorage.getItem('ivcv_dnorm')||'{}')); }catch(e){}
+const saveDN=()=>{ try{ localStorage.setItem('ivcv_dnorm',JSON.stringify(DNORM)); }catch(e){} };
+function vdFac(g){ if(DNORM.mode==='w') return g.norm?1:(g.W>0?g.W:NaN); if(DNORM.mode==='f') return g.fac>0?g.fac:1; return 1; }
+const vdUnit=()=>DNORM.mode==='w'?'A/µm':DNORM.mode==='f'?(DNORM.unit||'A/單位'):'A';
+function extractVD(c,S){ const fac=S.fac??1;
+ const sgn=c.d.reduce((a,p)=>a+p[0],0)<0?-1:1, d=c.d.map(p=>[sgn*p[0],Math.abs(p[1])/fac]).sort((a,b)=>a[0]-b[0]);
+ const Ic=S.ic, md=S.dir||'auto'; let vbd=NaN, dir='up', startHi=false;
+ // 下降穿越:電流隨 |V| 增加而下降(例如關閉特性 / 漏電隨電壓下降),取 |I| 由 ≥ Ic 掉到 < Ic 的電壓
+ const falling=md==='down'||(md==='auto'&&d[0][1]>=Ic&&d[d.length-1][1]<Ic);
+ if(falling){ dir='down'; for(let i=0;i<d.length-1;i++){ const a=d[i][1],b=d[i+1][1]; if(a>=Ic&&b<Ic){ vbd=a>0&&b>0?d[i][0]+Math.log(Ic/a)/Math.log(b/a)*(d[i+1][0]-d[i][0]):d[i][0]; break; } } }
+ else { for(let i=0;i<d.length-1;i++){ const a=d[i][1],b=d[i+1][1]; if(a<Ic&&b>=Ic){ vbd=a>0?d[i][0]+Math.log(Ic/a)/Math.log(b/a)*(d[i+1][0]-d[i][0]):d[i+1][0]; break; } }
+  if(!isFinite(vbd)&&d[0][1]>=Ic){ vbd=d[0][0]; startHi=true; } }
+ const imax=Math.max(...d.map(p=>p[1])), vend=d[d.length-1][0];
+ const last=d.slice(-2), comp=dir==='up'&&last.length===2&&Math.abs(last[0][1]-last[1][1])<1e-3*imax&&imax>Ic;
+ return {sgn,d,vbd:sgn*vbd,vbdAbs:vbd,imax,vend:sgn*vend,comp,reached:isFinite(vbd),fac,dir,startHi};
+}
+let D_LAST={};
+function renderIdVd(){
+ DNORM.mode=$('dNorm').value; DNORM.unit=$('dUnit').value.trim()||'A/單位'; saveDN(); $('dUnitW').hidden=DNORM.mode!=='f';
+ const U=vdUnit(), Ust=U.replace(/^A/,''), icv=parseFloat($('dIc').value), ic=icv>0?icv*1e-9:NaN, hasIc=isFinite(ic), gs0=grpsOf('idvd').filter(g=>g.show), noNorm=gs0.filter(g=>!isFinite(vdFac(g))), gs=gs0.filter(g=>isFinite(vdFac(g))), gkeys=gs.map(g=>g.key), mode=$('dCol').value;
+ $('dIcU').textContent='nA'+Ust;
+ const cs=CURVES.filter(c=>c.ct==='idvd'&&gkeys.includes(c.g)); cs.forEach(c=>c.r=extractVD(c,{ic,fac:vdFac(GRP.get(c.g)),dir:$('dDir').value}));
+ const xmax=Math.max(...CURVES.filter(c=>c.ct==='idvd'&&gkeys.includes(c.g)).map(c=>Math.max(...c.d.map(p=>Math.abs(p[0])))));
+ const vl=$('dVl').value===''?NaN:+$('dVl').value;
+ cs.forEach(c=>{ const v=isFinite(vl)?Math.abs(vl):NaN; c.r.vl=v; c.r.il=isFinite(v)?interpLin(c.r.d,v):NaN; });
+ const use=cs.filter(c=>c.use), legend=legendFor(use,mode,gkeys);
+ saveAbs(); const ser=use.map(c=>({color:colorFor(c,mode,gkeys),dash:dashFor(c,mode,gkeys),pts:c.r.d.map(p=>[dx(c.r.sgn*p[0]),p[1]]),tip:`${c.item} ${c.site}`+(hasIc?`  V(${fe(ic,2)} ${U}) = ${f2(c.r.vbd,2)} V`:'')}));
+ use.forEach(c=>{ if(c.r.reached) ser.push({color:colorFor(c,mode,gkeys),line:false,marker:true,stroke:'#111',r:3.5,pts:[[dx(c.r.vbd),ic,`${c.item} ${c.site}\nV = ${f2(dx(c.r.vbd),2)} V`]]}); });
+ const xl=(gs[0]&&gs[0].xl)||'V', vls=[];
+ if(isFinite(vl)){ const v=Math.abs(vl), sg=[...new Set(use.map(c=>c.r.sgn))]; [...new Set(sg.map(g=>dx(g*v)))].forEach(x=>vls.push({v:x,label:`漏電取 ${+x.toPrecision(4)} V`,color:'#7c3aed'}));
+  use.forEach(c=>{ if(isFinite(c.r.il)&&c.r.il>0) ser.push({color:colorFor(c,mode,gkeys),line:false,marker:true,r:3.8,fill:'#fff',stroke:colorFor(c,mode,gkeys),pts:[[dx(c.r.sgn*v),c.r.il,`${c.item} ${c.site}
+|I| @ ${f2(v,2)} V = ${fe(c.r.il)} ${U}`]]}); }); }
+ D_LAST.c1=chart('dC1',{title:'|I| – V(log)'+(DNORM.mode!=='raw'?(DNORM.mode==='w'?',÷ W':',÷ 係數'):''),xl:($('dAx').checked?'|'+xl+'|':xl)+' (V)',yl:`|I| (${U})`,logy:true,series:ser,legend,yFloor:1e-14/(DNORM.mode==='raw'?1:10),hl:hasIc?[{v:ic,label:'判定 '+fe(ic,2)+' '+U,color:'#dc2626'}]:[],vl:vls});
+ const byG=new Map(); cs.forEach(c=>{ if(!byG.has(c.g)) byG.set(c.g,[]); byG.get(c.g).push(c); });
+ // die 選擇 map(點一下切換)
+ D_LAST.map=selMap('dMap','idvd',{title:'die 選擇(點一下切換)',color:s=>PAL[siteList().indexOf(s)%PAL.length],note:'dMapNote'});
+ // 結果
+ cs.forEach(c=>{ const u=byG.get(c.g).filter(x=>x.use), arr=u.map(x=>x.r.reached?x.r.vbdAbs:Math.abs(x.r.vend)), m=median(arr), z=rz(c.r.vbdAbs,arr);
+  c.r.early=c.r.dir!=='down'&&!c.r.startHi&&c.r.reached&&arr.length>=3&&(c.r.vbdAbs<0.8*m||z<-3.5); c.r.med=m; c.r.medCens=u.some(x=>!x.r.reached); });
+ $('dRes').innerHTML=`<table><tr><th class="l">${useHead(cs)}</th><th class="l">Item</th><th class="l">Site</th>${hasIc?`<th>V @ ${fe(ic,2)} ${U}</th><th>相對中位數</th>`:''}${isFinite(vl)?`<th>|I| @ ${vl} V (${U})</th>`:''}<th>最大 |I| (${U})</th>${DNORM.mode!=='raw'?'<th>÷</th>':''}<th>掃到 V</th>${hasIc?'<th class="l">判定</th>':''}</tr>`+
+  cs.map(c=>`<tr style="${c.use?'':'opacity:.45'}"><td><input type="checkbox" data-cu="${c.id}" ${c.use?'checked':''}></td><td class="l"><span class="sw" style="background:${colorFor(c,mode,gkeys)}"></span>${esc(c.item)}</td><td class="l">${esc(c.site)}</td>${hasIc?`<td class="${c.r.early?'bad':''}">${c.r.reached?f2(dx(c.r.vbd),2):'> '+f2(dx(c.r.vend),1)}</td><td>${c.r.reached&&isFinite(c.r.med)?(c.r.medCens?'≤ ':'')+((c.r.vbdAbs/c.r.med-1)*100).toFixed(1)+'%':'—'}</td>`:''}${isFinite(vl)?`<td>${isFinite(c.r.il)?fe(c.r.il):`<span class="note">${c.r.reached&&c.r.vbdAbs<Math.abs(vl)?'已崩潰':'未掃到'}</span>`}</td>`:''}<td>${fe(c.r.imax)}</td>${DNORM.mode!=='raw'?`<td>${+c.r.fac.toPrecision(4)}</td>`:''}<td>${f2(dx(c.r.vend),1)}</td>${hasIc?`<td class="l ${c.r.early?'flag':''}">${c.r.dir==='down'?(c.r.reached?'下降穿越':'未降到判定電流'):c.r.startHi?'起點已超過判定電流':c.r.early?'提早崩潰 / 漏電':c.r.reached?(c.r.comp?'崩潰(已達限流)':'崩潰'):'未崩潰'}</td>`:''}</tr>`).join('')+'</table>';
+ $('dSum').innerHTML=`<table><tr><th class="l">Item</th><th>N</th>${hasIc?'<th>崩潰數</th><th>V 中位數</th><th>σ</th><th>最小</th><th>最大</th>':''}${isFinite(vl)?`<th>|I| @ ${Math.abs(vl)} V 中位數 (${U})</th><th>|I| @ ${Math.abs(vl)} V 最大</th>`:''}${hasIc?'<th>提早崩潰</th>':`<th>最大 |I| 中位數 (${U})</th>`}</tr>`+[...byG.entries()].map(([k,a])=>{ const u=a.filter(c=>c.use), r=u.filter(c=>c.r.reached), v=r.map(c=>dx(c.r.vbd)), e=u.filter(c=>c.r.early);
+  return `<tr><td class="l"><b>${esc(GRP.get(k).item)}</b></td><td>${u.length}</td>${hasIc?`<td>${r.length}</td><td>${f2(median(v),2)}</td><td>${f2(sd(v),2)}</td><td>${r.length?f2(Math.min(...v.map(Math.abs))*Math.sign(v[0]),2):'—'}</td><td>${r.length?f2(Math.max(...v.map(Math.abs))*Math.sign(v[0]),2):'—'}</td>`:''}${isFinite(vl)?(()=>{ const il=u.map(c=>c.r.il).filter(isFinite); return `<td>${il.length?fe(median(il)):'—'}${il.length&&il.length<u.length?` <span class="note">(${il.length}/${u.length})</span>`:''}</td><td>${il.length?fe(Math.max(...il)):'—'}</td>`; })():''}${hasIc?`<td class="${e.length?'bad':''}">${e.length?e.map(c=>esc(c.site)).join('、'):'0'}</td>`:`<td>${u.length?fe(median(u.map(c=>c.r.imax))):'—'}</td>`}</tr>`; }).join('')+'</table>';
+ const early=cs.filter(c=>c.use&&c.r.early);
+ const sh=cs.filter(c=>c.use&&c.r.startHi), shTxt=sh.length?`<b>${sh.length} 條曲線在掃描起點就已超過判定電流</b>(${[...new Set(sh.map(c=>c.item))].map(esc).join('、')}),電壓會記為起點 ${f2(dx(sh[0].r.sgn*sh[0].r.d[0][0]),1)} V。若電流是隨電壓下降,請把「穿越方向」設為「下降」或「自動」。`:'';
+ const nnTxt0=noNorm.length?`<b>無法正規化(未畫出):</b>${noNorm.map(g=>esc(g.item)).join('、')} — 請在上方元件表填 W,或勾「已除 W」。`:'', nnTxt=[nnTxt0,shTxt].filter(Boolean).join('<br>');
+ $('dWarn').hidden=!early.length&&!nnTxt; $('dWarn').innerHTML=nnTxt+(nnTxt&&early.length?'<br>':'')+(early.length?`<b>提早崩潰 / 漏電:</b>`+early.map(c=>`${esc(c.item)} ${esc(c.site)}(${f2(dx(c.r.vbd),2)} V,同 item 中位數 ${c.r.medCens?'≥ ':''}${f2(c.r.med,2)} V)`).join(';')+'。若同一位置在其他元件也偏低,可能是該 die 的缺陷或探針問題。':'');
+}
+function dotChart(el,cats,pts,title,yl,opt={}){ const LG10=!!opt.logy; if(LG10) pts=pts.filter(p=>p.y>0);
+ // 箱形圖 + 資料點;繪圖區為正方形
+ const side=400, m={l:70,r:16,t:30,b:Math.min(160,34+Math.max(4,...cats.map(c=>c.length))*5.6)}, pw=side, ph=side, W=m.l+pw+m.r, H=m.t+ph+m.b;
+ if(!pts.length){ $(el).innerHTML=`<div class="note" style="padding:30px">${esc(title)}:${esc(opt.empty||'沒有達到判定電流的曲線')}</div>`; return {svg:''}; }
+ const T=v=>LG10?Math.log10(v):v, IT=t=>LG10?10**t:t;
+ const ys=pts.map(p=>T(p.y)); let lo=Math.min(...ys), hi=Math.max(...ys);
+ if(LG10){ lo=Math.floor(lo-0.05); hi=Math.ceil(hi+0.05); if(hi-lo<1) hi=lo+1; } else { const pad=(hi-lo)*0.1||Math.abs(hi)*0.1||1; lo=Math.max(0,lo-pad); hi+=pad; }
+ const A=AXC[el]||{}; let bad=false; if(isFinite(A.ymin)||isFinite(A.ymax)){ const ok=v=>isFinite(v)&&(!LG10||v>0), a=ok(A.ymin)?T(A.ymin):lo, b=ok(A.ymax)?T(A.ymax):hi; if(b>a){ lo=a; hi=b; } else bad=true; }
+ const step=pw/cats.length, X=i=>m.l+step*(i+.5), Y=v=>m.t+(1-(T(v)-lo)/(hi-lo))*ph, Yc=v=>Math.min(m.t+ph,Math.max(m.t,Y(v)));
+ const nice=(a,b,n)=>{ const r=(b-a)/n, p=10**Math.floor(Math.log10(r)); return [1,2,2.5,5,10].map(k=>k*p).find(k=>r<=k); };
+ const q=(a,p)=>{ const b=a.slice().sort((x,y)=>x-y), i=(b.length-1)*p, k=Math.floor(i); return b[k]+(b[Math.min(k+1,b.length-1)]-b[k])*(i-k); };
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;max-width:${W*1.15}px;height:auto" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${m.l+pw/2}" y="18" font-size="13" text-anchor="middle" fill="#344054">${esc(title)}${bad?'<tspan fill="#b42318" font-size="11">(Y 範圍無效,已改用自動)</tspan>':''}</text>`;
+ if(LG10){ const e0=Math.ceil(lo-1e-9), e1=Math.floor(hi+1e-9), st=A.ystep>=1?Math.round(A.ystep):Math.max(1,Math.ceil((e1-e0)/8));
+  for(let e=Math.ceil(e0/st)*st;e<=e1;e+=st){ const y=Y(10**e); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+4}" font-size="11" text-anchor="end" fill="#475467">10${sup(e)}</text>`; } }
+ else { const sy=axStep(A.ystep,lo,hi)||nice(lo,hi,6), y0t=Math.ceil(lo/sy-1e-9); for(let i=0, v=y0t*sy; v<=hi+sy*1e-6&&i<400; i++, v=(y0t+i)*sy){ const y=Y(v); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+4}" font-size="11" text-anchor="end" fill="#475467">${+v.toPrecision(4)}</text>`; } }
+ s+=`<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#98a2b3"/><text transform="translate(14 ${m.t+ph/2}) rotate(-90)" font-size="12" text-anchor="middle">${esc(yl)}</text>`;
+ let clip=0; const fmt4=v=>LG10?fe(v,3):+v.toPrecision(4);
+ (opt.hl||[]).forEach(h=>{ if(!isFinite(h.v)||(LG10&&!(h.v>0))) return; const tv=T(h.v); if(tv<lo||tv>hi) return; const y=Y(h.v); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="${h.color||'#dc2626'}" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${m.l+pw-4}" y="${y-4}" font-size="11" text-anchor="end" fill="${h.color||'#dc2626'}">${esc(h.label||'')}</text>`; });
+ cats.forEach((c,i)=>{ s+=`<text transform="translate(${X(i)+4} ${m.t+ph+14}) rotate(-35)" font-size="11" text-anchor="end">${esc(c)}</text>`;
+  const v=pts.filter(p=>p.x===i).map(p=>p.y); if(!v.length) return; const bc=(opt.boxColors&&opt.boxColors[i])||'#344054', bw=Math.min(70,step*.5), cx=X(i);
+  if(v.length>=3){ const tv=v.map(T), q1=IT(q(tv,.25)), md=IT(q(tv,.5)), q3=IT(q(tv,.75)), iqr=T(q3)-T(q1), wl=Math.min(...v.filter(x=>T(x)>=T(q1)-1.5*iqr)), wh=Math.max(...v.filter(x=>T(x)<=T(q3)+1.5*iqr));
+   s+=`<g><title>${esc(c)}\nN=${v.length}\nmedian=${fmt4(md)}\nQ1=${fmt4(q1)}  Q3=${fmt4(q3)}\nmin=${fmt4(Math.min(...v))}  max=${fmt4(Math.max(...v))}</title>`+
+    `<line x1="${cx}" x2="${cx}" y1="${Yc(wh)}" y2="${Yc(q3)}" stroke="${bc}" stroke-width="1.5"/><line x1="${cx}" x2="${cx}" y1="${Yc(q1)}" y2="${Yc(wl)}" stroke="${bc}" stroke-width="1.5"/>`+
+    `<line x1="${cx-bw/4}" x2="${cx+bw/4}" y1="${Yc(wh)}" y2="${Yc(wh)}" stroke="${bc}" stroke-width="1.5"/><line x1="${cx-bw/4}" x2="${cx+bw/4}" y1="${Yc(wl)}" y2="${Yc(wl)}" stroke="${bc}" stroke-width="1.5"/>`+
+    `<rect x="${cx-bw/2}" y="${Yc(q3)}" width="${bw}" height="${Math.max(1,Yc(q1)-Yc(q3))}" fill="${opt.boxColors?bc:'#e4e7ec'}" fill-opacity="${opt.boxColors?.2:.55}" stroke="${bc}" stroke-width="1.5"/>`+
+    `<line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Yc(md)}" y2="${Yc(md)}" stroke="#111" stroke-width="2.5"/></g>`; }
+  else { const md=IT(q(v.map(T),.5)); s+=`<line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Yc(md)}" y2="${Yc(md)}" stroke="#111" stroke-width="2.5"/>`; } });
+ pts.forEach((p,j)=>{ const jit=((j*37)%11-5)/5*Math.min(12,step*.15), x=X(p.x)+jit;
+  if(T(p.y)<lo||T(p.y)>hi){ clip++; const up=T(p.y)>hi, yy=up?m.t+6:m.t+ph-6; s+=`<path d="M${x} ${up?yy-5:yy+5}L${x+5} ${up?yy+3:yy-3}L${x-5} ${up?yy+3:yy-3}Z" fill="#fff" stroke="${p.color}" stroke-width="1.6"><title>${esc(p.tip)}\n(超出 Y 顯示範圍)</title></path>`; return; }
+  s+=`<circle cx="${x}" cy="${Y(p.y)}" r="4" fill="${p.color}" opacity=".85"><title>${esc(p.tip)}</title></circle>`; });
+ s+='</svg>'; $(el).innerHTML=s; return {svg:s,clip};
+}
+$('dMap').addEventListener('click',e=>{ const t=e.target.closest('[data-site]'); if(!t) return; const s=t.dataset.site, a=shownCurves('idvd').filter(c=>c.site===s);
+ if(e.shiftKey) setUse('idvd',c=>c.site===s); else { const on=!a.every(c=>c.use); setUse('idvd',c=>c.site===s?on:c.use); } });
+$('dRes').addEventListener('change',e=>{ const id=e.target.dataset.cu; if(id===undefined) return; CURVES[+id].use=e.target.checked; render(); });
+$('dNorm').value=DNORM.mode; $('dUnit').value=DNORM.unit;
+['dIc','dVl','dCol','dAx','dNorm','dUnit','dDir'].forEach(id=>$(id).addEventListener('input',render));
+$('dDl').onclick=()=>svgToPng(D_LAST.c1&&D_LAST.c1.svg,'IdVd_log.png');
+$('dDl2').onclick=()=>{ if(!D_LAST.map||!D_LAST.map.svg){ alert('site 名稱不是 (x,y) 座標,沒有 die map'); return; } svgToPng(D_LAST.map.svg,'IdVd_die_map.png'); };
+$('dExp').onclick=()=>{ const cs=CURVES.filter(c=>c.ct==='idvd'&&c.r&&GRP.get(c.g).show); dlCSV([['item','site','lot','use','unit','norm_divisor','V_at_Icrit','reached','I_at_Vleak','Imax','V_end','early'],...cs.map(c=>[c.item,c.site,c.lot,c.use?1:0,vdUnit(),c.r.fac,c.r.vbd,c.r.reached?1:0,c.r.il,c.r.imax,c.r.vend,c.r.early?1:0])],'IdVd_results.csv'); };
+
+/* ---------- 崩潰電壓 / 漏電 分頁(類似 WAT 單一參數:統計表、箱形圖、常態機率圖、Wafer map) ---------- */
+function ninv(p){
+ const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],
+  b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],
+  c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],
+  d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00], pl=0.02425; let q,r;
+ if(p<pl){ q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+ if(p>1-pl){ q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+ q=p-0.5; r=q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const qt=(a,p)=>{ const b=a.filter(isFinite).sort((x,y)=>x-y); if(!b.length) return NaN; const i=(b.length-1)*p, k=Math.floor(i); return b[k]+(b[Math.min(k+1,b.length-1)]-b[k])*(i-k); };
+const niceStep=(a,b,n)=>{ const r=(b-a)/n, p=10**Math.floor(Math.log10(r)); return [1,2,2.5,5,10].map(k=>k*p).find(k=>r<=k); };
+function npChart(el,groups,o){
+ const LGX=!!o.logx, T=v=>LGX?Math.log10(v):v, fv=o.fmt||(v=>fe(v,3));
+ const G=groups.map(g=>({...g,pts:g.pts.filter(p=>isFinite(p.v)&&(!LGX||p.v>0)).sort((a,b)=>a.v-b.v)})).filter(g=>g.pts.length);
+ if(!G.length){ $(el).innerHTML=`<div class="note" style="padding:30px">${esc(o.title)}:沒有資料</div>`; return {svg:''}; }
+ const lw=Math.min(230,34+Math.max(...G.map(g=>(g.name+' ('+g.pts.length+')').length))*6.6);
+ const pw=400, ph=400, m={l:64,r:22+lw,t:30,b:50}, W=m.l+pw+m.r, H=m.t+ph+m.b;
+ const all=G.flatMap(g=>g.pts.map(p=>T(p.v))); let x0=Math.min(...all), x1=Math.max(...all);
+ if(LGX){ x0=Math.floor(x0-0.05); x1=Math.ceil(x1+0.05); if(x1-x0<1) x1=x0+1; } else { const d=(x1-x0)*0.08||Math.abs(x0)*0.05||1; x0-=d; x1+=d; }
+ const A=AXC[el]||{}; let bad=false;
+ if(isFinite(A.xmin)||isFinite(A.xmax)){ const ok=v=>isFinite(v)&&(!LGX||v>0), a=ok(A.xmin)?T(A.xmin):x0, b=ok(A.xmax)?T(A.xmax):x1; if(b>a){ x0=a; x1=b; } else bad=true; }
+ const nmax=Math.max(...G.map(g=>g.pts.length)), zm=Math.max(1.6,ninv(1-0.375/(nmax+0.25))+0.35);
+ const X=t=>m.l+(t-x0)/(x1-x0)*pw, Y=z=>m.t+(1-(z+zm)/(2*zm))*ph;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;max-width:${W*1.15}px;height:auto" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${m.l+pw/2}" y="18" font-size="13" text-anchor="middle" fill="#344054">${esc(o.title)}${bad?'<tspan fill="#b42318" font-size="11">(X 範圍無效,已改用自動)</tspan>':''}</text>`;
+ [0.1,1,5,10,25,50,75,90,95,99,99.9].forEach(p=>{ const z=ninv(p/100); if(Math.abs(z)>zm) return; const y=Y(z); s+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y}" y2="${y}" stroke="${p===50?'#d0d5dd':'#eef0f3'}"/><text x="${m.l-5}" y="${y+4}" font-size="11" text-anchor="end" fill="#475467">${p}%</text>`; });
+ if(LGX){ const e0=Math.ceil(x0-1e-9), e1=Math.floor(x1+1e-9), st=A.xstep>=1?Math.round(A.xstep):Math.max(1,Math.ceil((e1-e0)/7)); for(let e=Math.ceil(e0/st)*st;e<=e1;e+=st){ const x=X(e); s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ph}" stroke="#eef0f3"/><text x="${x}" y="${m.t+ph+18}" font-size="11" text-anchor="middle" fill="#475467">10${sup(e)}</text>`; } }
+ else { const sx=axStep(A.xstep,x0,x1)||niceStep(x0,x1,6), t0=Math.ceil(x0/sx-1e-9); for(let i=0,v=t0*sx; v<=x1+sx*1e-6&&i<300; i++, v=(t0+i)*sx){ const x=X(v); s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ph}" stroke="#eef0f3"/><text x="${x}" y="${m.t+ph+18}" font-size="11" text-anchor="middle" fill="#475467">${+v.toPrecision(4)}</text>`; } }
+ s+=`<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#98a2b3"/><text x="${m.l+pw/2}" y="${H-8}" font-size="12" text-anchor="middle">${esc(o.xl||'')}</text><text transform="translate(14 ${m.t+ph/2}) rotate(-90)" font-size="12" text-anchor="middle">累積機率 (%)</text>`;
+ const cid='np'+el+Math.random().toString(36).slice(2,6);
+ s+=`<clipPath id="${cid}"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath><g clip-path="url(#${cid})">`;
+ const sp=o.spec||{}; [['LSL',sp.lsl],['USL',sp.usl]].forEach(([n,v])=>{ if(!isFinite(v)||(LGX&&!(v>0))) return; const x=X(T(v)); s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ph}" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${x+4}" y="${m.t+14}" font-size="11" fill="#dc2626">${n} ${v}</text>`; });
+ let out=0;
+ G.forEach(g=>{ const n=g.pts.length, P=g.pts.map((p,i)=>({...p,t:T(p.v),z:ninv((i+1-0.375)/(n+0.25))}));
+  if(o.fit!==false&&n>=3){ const tv=P.map(p=>p.t), mu=tv.reduce((a,b)=>a+b,0)/n, sg=sd(tv); if(sg>0) s+=`<line x1="${X(mu-sg*zm)}" y1="${Y(-zm)}" x2="${X(mu+sg*zm)}" y2="${Y(zm)}" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 4" opacity=".6"/>`; }
+  if(n>1) s+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.z).toFixed(1)).join('')}" fill="none" stroke="${g.color}" stroke-width="1.6" opacity=".9"/>`;
+  P.forEach(p=>{ if(p.t<x0||p.t>x1) out++; s+=`<circle cx="${X(p.t)}" cy="${Y(p.z)}" r="4" fill="${g.color}" stroke="#fff" stroke-width=".8"><title>${esc((p.tip||g.name)+'\n累積 '+(((P.indexOf(p)+1-0.375)/(n+0.25))*100).toFixed(1)+'%')}</title></circle>`; }); });
+ s+='</g>';
+ G.forEach((g,i)=>{ const lx=m.l+pw+14, y=m.t+10+i*LG(16); s+=`<line x1="${lx}" x2="${lx+18}" y1="${y}" y2="${y}" stroke="${g.color}" stroke-width="2.4"/><circle cx="${lx+9}" cy="${y}" r="3.5" fill="${g.color}"/><text x="${lx+24}" y="${y+4}" font-size="11">${esc(g.name)} (${g.pts.length})</text>`; });
+ s+='</svg>'; $(el).innerHTML=s; return {svg:s,out};
+}
+const HEAT=['#313695','#4575b4','#74add1','#abd9e9','#e0f3f8','#fee090','#fdae61','#f46d43','#d73027'];
+function heat(t){ t=Math.max(0,Math.min(1,t)); const f=t*(HEAT.length-1), i=Math.min(HEAT.length-2,Math.floor(f)), u=f-i, h=x=>[1,3,5].map(k=>parseInt(x.substr(k,2),16)), a=h(HEAT[i]), b=h(HEAT[i+1]); return '#'+a.map((v,k)=>Math.round(v+(b[k]-v)*u).toString(16).padStart(2,'0')).join(''); }
+const parseSite=s=>{ const m=String(s).match(/^\(\s*(-?\d+)\s*[,;]\s*(-?\d+)\s*\)$/); return m?[+m[1],+m[2]]:null; };
+// wafer 版面:圓心 = 最外側 die 的中點,die 可為長方形,1 die 1 格
+function wmLayout(xy,W,top,bot,Hc){
+ const xs=xy.map(i=>i.xy[0]), ys=xy.map(i=>i.xy[1]), ox=(Math.min(...xs)+Math.max(...xs))/2, oy=(Math.min(...ys)+Math.max(...ys))/2;
+ const H=top+Hc+bot, Rp=(Hc-8)/2, cx=W/2, cy=top+Hc/2, ext=xy.map(i=>[Math.abs(i.xy[0]-ox)+.5,Math.abs(i.xy[1]-oy)+.5]);
+ let best={sc:-1,a:1,b:1}; for(let qn=0;qn<=120;qn++){ const k=0.5*4**(qn/120), f=Math.max(...ext.map(([u,v])=>Math.hypot(u,v*k))), a=Rp/f, sc=a*a*k*(1-Math.abs(Math.log(k))*0.02); if(sc>best.sc) best={sc,a,b:a*k}; }
+ const ax=best.a, by=best.b, bw=ax*0.92, bh=by*0.94, P=(x,y)=>[cx+(x-ox)*ax, cy-(y-oy)*by];
+ let g=`<circle cx="${cx}" cy="${cy}" r="${Rp}" fill="#f8fafc" stroke="#344054" stroke-width="1.5"/><path d="M${cx-9} ${cy+Rp} l9 -9 l9 9" fill="none" stroke="#344054" stroke-width="1.5"/>`;
+ const gx0=Math.floor(ox-Rp/ax)-1, gx1=Math.ceil(ox+Rp/ax)+1, gy0=Math.floor(oy-Rp/by)-1, gy1=Math.ceil(oy+Rp/by)+1;
+ for(let gx=gx0;gx<=gx1;gx++) for(let gy=gy0;gy<=gy1;gy++){ if(Math.hypot((Math.abs(gx-ox)+.5)*ax,(Math.abs(gy-oy)+.5)*by)>Rp+0.5) continue; const [qx,qy]=P(gx,gy); g+=`<rect x="${qx-bw/2}" y="${qy-bh/2}" width="${bw}" height="${bh}" rx="3" fill="#fff" stroke="#e4e7ec"/>`; }
+ return {H,P,bw,bh,grid:g};
+}
+// die 選擇 map:著色 = 已選(顏色同曲線),灰色虛框 = 未選,斜線 = 部分選取;點一下切換,Shift + 點 = 只看這顆 die
+function selMap(el,ct,o){ const cs=shownCurves(ct), all=siteList();
+ const sites=all.filter(s=>cs.some(c=>c.site===s)), xy=sites.map(s=>({s,xy:parseSite(s)})).filter(i=>i.xy);
+ if(o.note) $(o.note).innerHTML=xy.length?'點 die = 勾選 / 取消該 die 在所有顯示 item 的曲線;<b>Shift + 點</b> = 只看這顆 die。著色 = 已選(顏色同 log 圖),灰色虛框 = 未選,斜線 = 只選了部分 item。':'';
+ if(!xy.length){ $(el).innerHTML=`<div class="note" style="padding:30px">${cs.length?'site 名稱不是 (x,y) 座標,無法畫 die map;請用下方選擇列勾選。':'沒有曲線'}</div>`; return {svg:''}; }
+ const W=600, top=34, L=wmLayout(xy,W,top,30,540), FS=Math.max(7,Math.min(16,L.bw/(7*0.6),L.bh/2.6)), nU=cs.filter(c=>c.use).length;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${L.H}" width="${W}" height="${L.H}" style="width:100%;height:auto;user-select:none" font-family="sans-serif"><rect width="${W}" height="${L.H}" fill="#fff"/><defs><pattern id="${el}Ht" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="#000" opacity=".18"/></pattern></defs><text x="${W/2}" y="22" font-size="14" font-weight="700" text-anchor="middle" fill="#344054">${esc(o.title)}</text>`+L.grid;
+ xy.forEach(i=>{ const [px,py]=L.P(i.xy[0],i.xy[1]), a=cs.filter(c=>c.site===i.s), n=a.filter(c=>c.use).length, col=o.color(i.s), st=n===0?0:n===a.length?2:1;
+  const tip=`${i.s}\n已選 ${n} / ${a.length} 條(${[...new Set(a.map(c=>c.item))].join('、')})\n點一下${st===2?'取消':'勾選'};Shift + 點 = 只看這顆`;
+  s+=`<g data-site="${esc(i.s)}" style="cursor:pointer"><title>${esc(tip)}</title>`;
+  if(st===2) s+=`<rect x="${px-L.bw/2}" y="${py-L.bh/2}" width="${L.bw}" height="${L.bh}" rx="5" fill="${col}" stroke="#fff"/><text data-ns="1" x="${px}" y="${py+FS*0.35}" font-size="${FS}" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(i.s)}</text>`;
+  else if(st===1) s+=`<rect x="${px-L.bw/2}" y="${py-L.bh/2}" width="${L.bw}" height="${L.bh}" rx="5" fill="url(#${el}Ht)" stroke="${col}" stroke-width="2.5"/><text data-ns="1" x="${px}" y="${py+FS*0.1}" font-size="${FS}" font-weight="700" text-anchor="middle" fill="#1d2330" pointer-events="none">${esc(i.s)}</text><text data-ns="1" x="${px}" y="${py+FS*1.05}" font-size="${FS*0.7}" text-anchor="middle" fill="#475467" pointer-events="none">${n}/${a.length}</text>`;
+  else s+=`<rect x="${px-L.bw/2}" y="${py-L.bh/2}" width="${L.bw}" height="${L.bh}" rx="5" fill="#eef0f3" stroke="#98a2b3" stroke-dasharray="4 3"/><text data-ns="1" x="${px}" y="${py+FS*0.35}" font-size="${FS}" text-anchor="middle" fill="#98a2b3" pointer-events="none">${esc(i.s)}</text>`;
+  s+='</g>'; });
+ s+=`<text x="${W/2}" y="${L.H-10}" font-size="12" text-anchor="middle" fill="#667085">已選 ${nU} / ${cs.length} 條曲線</text></svg>`;
+ $(el).innerHTML=s; return {svg:s};
+}
+function wmChart(el,items,o){
+ const xy=items.map(it=>({...it,xy:parseSite(it.s)})).filter(it=>it.xy);
+ if(!xy.length){ $(el).innerHTML=`<div class="note" style="padding:20px">${esc(o.title)}:site 名稱不是 (x,y) 座標,無法畫 wafer map</div>`; return {svg:''}; }
+ const LG=!!o.log, T=v=>LG?Math.log10(v):v, ok=v=>isFinite(v)&&(!LG||v>0), fv=o.fmt||(v=>fe(v,3)), sp=o.spec||{};
+ const W=600, top=34, legH=60, Lw=wmLayout(xy,W,top,legH,540), H=Lw.H, P=Lw.P, bw=Lw.bw, bh=Lw.bh;
+ const tv=xy.filter(i=>ok(i.v)).map(i=>T(i.v)); const lo=tv.length?Math.min(...tv):0, hi=tv.length?Math.max(...tv):1;
+ const txt=i=>ok(i.v)?(i.pre||'')+fv(i.v):(i.txt||'—');
+ const maxLen=Math.max(4,...xy.map(i=>String(txt(i)).length)), FS=Math.max(7,Math.min(20,bw/(maxLen*0.6),bh/2.6));
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;height:auto" font-family="sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${W/2}" y="22" font-size="14" font-weight="700" text-anchor="middle" fill="#344054">${esc(o.title)}</text>`;
+ s+=Lw.grid;
+ xy.forEach(i=>{ const [px,py]=P(i.xy[0],i.xy[1]); if(o.click) s+=`<g data-site="${esc(i.s)}" style="cursor:pointer">`;
+  if(ok(i.v)){ const t=hi>lo?(T(i.v)-lo)/(hi-lo):0.5, fill=heat(t), dark=t<0.25||t>0.78, out=(isFinite(sp.lsl)&&i.v<sp.lsl)||(isFinite(sp.usl)&&i.v>sp.usl);
+   s+=`<rect x="${px-bw/2}" y="${py-bh/2}" width="${bw}" height="${bh}" rx="5" fill="${fill}" stroke="${out?'#111':'#fff'}" stroke-width="${out?3.5:1}"><title>${esc(i.tip||i.s)}</title></rect>`+
+    `<text data-ns="1" x="${px}" y="${py+FS*0.2}" font-size="${FS}" font-weight="600" text-anchor="middle" fill="${dark?'#fff':'#1d2330'}" pointer-events="none">${esc(txt(i))}</text><text data-ns="1" x="${px}" y="${py+FS*1.05}" font-size="${FS*0.66}" text-anchor="middle" fill="${dark?'#ffffffcc':'#475467'}" pointer-events="none">${esc(i.s)}</text>`; }
+  else s+=`<rect x="${px-bw/2}" y="${py-bh/2}" width="${bw}" height="${bh}" rx="5" fill="#eef0f3" stroke="#98a2b3" stroke-dasharray="4 3"><title>${esc(i.tip||i.s)}</title></rect><text data-ns="1" x="${px}" y="${py+FS*0.2}" font-size="${FS*0.9}" font-weight="600" text-anchor="middle" fill="#667085" pointer-events="none">${esc(txt(i))}</text><text data-ns="1" x="${px}" y="${py+FS*1.05}" font-size="${FS*0.66}" text-anchor="middle" fill="#98a2b3" pointer-events="none">${esc(i.s)}</text>`; if(o.click) s+='</g>'; });
+ if(tv.length){ const lx=(W-360)/2, ly=H-legH+28; for(let i=0;i<36;i++) s+=`<rect x="${lx+i*10}" y="${ly}" width="10.5" height="12" fill="${heat(i/35)}"/>`;
+  const lab=t=>fv(LG?10**t:t); s+=`<text x="${lx-6}" y="${ly+11}" font-size="12" text-anchor="end" fill="#344054">${esc(lab(lo))}</text><text x="${lx+366}" y="${ly+11}" font-size="12" fill="#344054">${esc(lab(hi))}</text><text x="${W/2}" y="${ly-4}" font-size="11" text-anchor="middle" fill="#667085">${LG?'log 色階':'色階'}${(isFinite(sp.lsl)||isFinite(sp.usl))?',黑框 = 超出規格':''}</text>`; }
+ s+='</svg>'; $(el).innerHTML=s; return {svg:s};
+}
+const MET={bd:{log:false},lk:{log:true}};
+let ML={bd:{},lk:{}};
+let MSPEC={}; try{ MSPEC=JSON.parse(localStorage.getItem('ivcv_metspec')||'{}'); }catch(e){}
+['bdLsl','bdUsl','lkLsl','lkUsl'].forEach(id=>{ if(MSPEC[id]!==undefined) $(id).value=MSPEC[id]; });
+function renderMetric(k){
+ const LGm=MET[k].log;
+ if(k==='bd'&&$('bdIc').value!==$('dIc').value) $('bdIc').value=$('dIc').value;
+ if(k==='lk'&&$('lkVl').value!==$('dVl').value) $('lkVl').value=$('dVl').value;
+ renderIdVd();
+ const U=vdUnit(), icv=parseFloat($('dIc').value), ic=icv>0?icv*1e-9:NaN, vl=$('dVl').value===''?NaN:Math.abs(+$('dVl').value);
+ if(k==='bd') $('bdIcU').textContent=$('dIcU').textContent;
+ const gs=grpsOf('idvd').filter(g=>g.show&&isFinite(vdFac(g))), gk=gs.map(g=>g.key);
+ const cs=CURVES.filter(c=>c.ct==='idvd'&&gk.includes(c.g)&&c.r);
+ const spec={lsl:parseFloat($(k+'Lsl').value),usl:parseFloat($(k+'Usl').value)}, byLot=$(k+'Grp').value==='lot', cens=k==='bd'&&$('bdCens').checked;
+ const unitV=k==='bd'?'V':U, fv=k==='bd'?(v=>f2(v,2)):(v=>fe(v,3));
+ const title=k==='bd'?`|V| @ ${fe(ic,2)} ${U}`:`|I| @ ${vl} V`, axl=k==='bd'?'|V| (V)':`|I| (${U})`;
+ const clear=msg=>{ $(k+'Info').innerHTML=msg; [k+'Sum',k+'Box',k+'Np',k+'Map'].forEach(id=>$(id).innerHTML=''); $(k+'MapSel').innerHTML=''; ML[k]={}; };
+ if(!cs.length){ clear('<b style="color:#b54708">沒有可用的 Id–Vd 曲線(請在上方元件表勾選 item)。</b>'); return; }
+ if(k==='bd'&&!isFinite(ic)){ clear('<b style="color:#b54708">崩潰判定電流目前為「不取」,請在上方或 Id–Vd 分頁填入判定電流(例如 1 nA)。</b>'); return; }
+ if(k==='lk'&&!isFinite(vl)){ clear('<b style="color:#b54708">請先填上方「漏電取 V」。</b>'); return; }
+ const valOf=c=>{ if(k==='bd'){ if(c.r.reached) return {v:c.r.vbdAbs}; return cens?{v:Math.abs(c.r.vend),cens:true}:{v:NaN,txt:'>'+f2(Math.abs(c.r.vend),1)}; }
+  return isFinite(c.r.il)&&c.r.il>0?{v:c.r.il}:{v:NaN,txt:c.r.reached&&c.r.vbdAbs<vl?'已崩潰':'—'}; };
+ const keyOf=c=>byLot?c.g:c.item, nameOf=c=>byLot?`${c.item} ${c.lot}`:c.item, G=new Map(), order=[];
+ cs.forEach(c=>{ const key=keyOf(c); if(!G.has(key)){ G.set(key,{key,name:nameOf(c),all:[],pts:[]}); order.push(key); } const g=G.get(key); g.all.push(c); if(!c.use) return; const o=valOf(c); if(isFinite(o.v)) g.pts.push({c,v:o.v,cens:!!o.cens}); });
+ const groups=order.map(x=>G.get(x)).filter(g=>g.all.some(c=>c.use)); groups.forEach((g,i)=>{ if(byLot) g.color=itemColor(g.key); else { const cg=g.all.map(c=>GRP.get(c.g)).find(x=>x&&x.color); g.color=cg?cg.color:PAL[i%PAL.length]; } });
+ const tipOf=(p)=>`${p.c.item} ${p.c.site}(${p.c.lot})\n${fv(p.v)} ${unitV}${p.cens?'(未崩潰,以最大掃描電壓計)':''}`;
+ const rows=groups.map(g=>{ const v=g.pts.map(p=>p.v), tvs=v.map(x=>LGm?Math.log10(x):x), n=v.length, nu=g.all.filter(c=>c.use).length;
+  const mean=n?(LGm?10**(tvs.reduce((a,b)=>a+b,0)/n):v.reduce((a,b)=>a+b,0)/n):NaN, s_=sd(tvs), mT=median(tvs), mad=median(tvs.map(x=>Math.abs(x-mT)));
+  const outs=n>=4&&mad>0?g.pts.filter(p=>Math.abs(0.6745*((LGm?Math.log10(p.v):p.v)-mT)/mad)>3.5):[];
+  const oos=g.pts.filter(p=>(isFinite(spec.lsl)&&p.v<spec.lsl)||(isFinite(spec.usl)&&p.v>spec.usl));
+  let cpk=NaN; if(!LGm&&n>=2&&s_>0&&(isFinite(spec.lsl)||isFinite(spec.usl))){ cpk=Math.min(isFinite(spec.usl)?(spec.usl-mean)/(3*s_):Infinity,isFinite(spec.lsl)?(mean-spec.lsl)/(3*s_):Infinity); }
+  const unbroken=k==='bd'?g.all.filter(c=>c.use&&!c.r.reached).length:0;
+  return {g,n,nu,miss:nu-n,unbroken,nCens:g.pts.filter(p=>p.cens).length,md:qt(v,.5),mean,sd:s_,cv:!LGm&&mean?s_/Math.abs(mean)*100:NaN,min:n?Math.min(...v):NaN,q1:qt(v,.25),q3:qt(v,.75),max:n?Math.max(...v):NaN,ratio:n&&Math.min(...v)>0?Math.max(...v)/Math.min(...v):NaN,outs,oos,cpk}; });
+ const hasSpec=isFinite(spec.lsl)||isFinite(spec.usl);
+ $(k+'Sum').innerHTML=`<table><tr><th class="l">群組</th><th>N</th><th>${k==='bd'?'未崩潰':'無值'}</th><th>中位數</th><th>${LGm?'幾何平均':'平均'}</th><th>${LGm?'σ (decade)':'σ'}</th><th>${LGm?'Max/Min':'CV%'}</th><th>Min</th><th>Q1</th><th>Q3</th><th>Max</th>${hasSpec?'<th>超規</th>'+(LGm?'':'<th>Cpk</th>'):''}<th class="l">離群 die(|robust z|&gt;3.5)</th></tr>`+
+  rows.map(r=>`<tr><td class="l"><span class="sw" style="background:${r.g.color}"></span><b>${esc(r.g.name)}</b></td><td>${r.n}</td><td class="${r.miss||r.unbroken?'warn':''}">${k==='bd'?(r.unbroken?r.unbroken+(r.nCens?'(以下限計入)':''):'0'):r.miss}</td><td>${fv(r.md)}</td><td>${fv(r.mean)}</td><td>${LGm?f2(r.sd,2):fv(r.sd)}</td><td>${LGm?fe(r.ratio,2):(isFinite(r.cv)?r.cv.toFixed(1)+'%':'—')}</td><td>${fv(r.min)}</td><td>${fv(r.q1)}</td><td>${fv(r.q3)}</td><td>${fv(r.max)}</td>`+
+   (hasSpec?`<td class="${r.oos.length?'bad':''}">${r.oos.length}</td>`+(LGm?'':`<td class="${r.cpk<1.33?'bad':''}">${isFinite(r.cpk)?r.cpk.toFixed(2):'—'}</td>`):'')+
+   `<td class="l ${r.outs.length?'flag':''}">${r.outs.map(p=>esc(p.c.site)).join('、')||'—'}</td></tr>`).join('')+'</table>';
+ const hl=[]; if(isFinite(spec.lsl)) hl.push({v:spec.lsl,label:'LSL '+spec.lsl}); if(isFinite(spec.usl)) hl.push({v:spec.usl,label:'USL '+spec.usl});
+ const gd=groups.filter(g=>g.pts.length), bpts=gd.flatMap((g,i)=>g.pts.map(p=>({x:i,y:p.v,color:g.color,tip:tipOf(p)})));
+ ML[k].box=dotChart(k+'Box',gd.map(g=>g.name),bpts,title+' 箱形圖',axl,{logy:LGm,boxColors:gd.map(g=>g.color),hl,empty:'沒有資料'});
+ ML[k].np=npChart(k+'Np',gd.map(g=>({name:g.name,color:g.color,pts:g.pts.map(p=>({v:p.v,tip:tipOf(p)}))})),{logx:LGm,title:title+' 常態機率圖',xl:axl,spec,fmt:fv,fit:$(k+'Fit').checked});
+ // Wafer map
+ const mk=gs.filter(g=>cs.some(c=>c.g===g.key)); const sel=$(k+'MapSel'), prev=ML.mapKey?.[k]||sel.value;
+ sel.innerHTML=mk.map(g=>`<option value="${esc(g.key)}">${esc(g.item)}(${esc(g.lot)})</option>`).join(''); if(mk.some(g=>g.key===prev)) sel.value=prev; else { const g1=mk.find(g=>cs.some(c=>c.g===g.key&&c.use&&isFinite(valOf(c).v))); if(g1) sel.value=g1.key; }
+ const gsel=GRP.get(sel.value);
+ if(gsel){ const items=cs.filter(c=>c.g===gsel.key).map(c=>{ const o=c.use?valOf(c):{v:NaN,txt:'未選'}; return {s:c.site,v:o.v,txt:o.txt,pre:o.cens?'≥':'',tip:`${c.site}\n${isFinite(o.v)?fv(o.v)+' '+unitV:(o.txt||'—')}`}; });
+  ML[k].map=wmChart(k+'Map',items,{log:LGm,title:`${gsel.item}(${gsel.lot})${title}`,fmt:fv,spec,click:true}); }
+ ML[k].rows=rows; ML[k].U=unitV; ML[k].title=title;
+ const nMiss=rows.reduce((a,r)=>a+(k==='bd'?r.unbroken:r.miss),0);
+ $(k+'Info').innerHTML=(k==='bd'?`崩潰電壓 = |I| 第一次${$('dDir').value==='down'?'降到':'達到'} ${fe(ic,2)} ${U} 的 |V|(log 內插;穿越方向:${$('dDir').selectedOptions[0].text})。`:`漏電 = 各曲線在 |V| = ${vl} V 的 |I|(線性內插)。`)+
+  `電流單位 ${U}(沿用 Id–Vd 分頁的「電流正規化」)。勾選 / 取消 item 用上方元件表,勾選 die 用下方選擇列。`+
+  (nMiss?`<span style="color:#b54708"> ${nMiss} 條曲線${k==='bd'?(cens?'未崩潰,以最大掃描電壓當下限計入':'未崩潰,未列入統計(可勾「未崩潰曲線以最大掃描電壓計入」)'):'沒有這個電壓的值(未掃到或已崩潰),未列入'}。</span>`:'');
+}
+ML.mapKey={};
+$('bdIc').addEventListener('input',()=>{ $('dIc').value=$('bdIc').value; render(); });
+$('lkVl').addEventListener('input',()=>{ $('dVl').value=$('lkVl').value; render(); });
+['bd','lk'].forEach(k=>{
+ [k+'Grp',k+'Fit',k+'Lsl',k+'Usl'].concat(k==='bd'?['bdCens']:[]).forEach(id=>$(id).addEventListener('change',()=>{ if(/sl$/.test(id)){ MSPEC[id]=$(id).value; try{ localStorage.setItem('ivcv_metspec',JSON.stringify(MSPEC)); }catch(e){} } render(); }));
+ $(k+'MapSel').addEventListener('change',()=>{ ML.mapKey[k]=$(k+'MapSel').value; render(); });
+ $(k+'Map').addEventListener('click',e=>{ const t=e.target.closest('[data-site]'); if(!t) return; const s=t.dataset.site, g=$(k+'MapSel').value, a=shownCurves('idvd').filter(c=>c.g===g&&c.site===s); if(!a.length) return;
+  if(e.shiftKey) setUse('idvd',c=>c.g===g?c.site===s:c.use); else { const on=!a.every(c=>c.use); setUse('idvd',c=>c.g===g&&c.site===s?on:c.use); } });
+ const nm=k==='bd'?'BV':'Leakage';
+ $(k+'Dl1').onclick=()=>svgToPng(ML[k].box&&ML[k].box.svg,`${nm}_box.png`);
+ $(k+'Dl2').onclick=()=>svgToPng(ML[k].np&&ML[k].np.svg,`${nm}_normal.png`);
+ $(k+'Dl3').onclick=()=>svgToPng(ML[k].map&&ML[k].map.svg,`${nm}_wafermap_${($(k+'MapSel').selectedOptions[0]||{}).text||''}.png`);
+ $(k+'Exp').onclick=()=>{ const R=ML[k].rows||[]; if(!R.length) return; dlCSV([['group','N','missing_or_unbroken','median','mean'+(MET[k].log?'_geometric':''),MET[k].log?'sigma_decade':'sigma','min','Q1','Q3','max','out_of_spec','Cpk','outlier_sites','unit','condition'],
+  ...R.map(r=>[r.g.name,r.n,k==='bd'?r.unbroken:r.miss,r.md,r.mean,r.sd,r.min,r.q1,r.q3,r.max,r.oos.length,r.cpk,r.outs.map(p=>p.c.site).join(' '),ML[k].U,ML[k].title])],`${nm}_stats.csv`); };
+});
+
+/* ---------- C–V ---------- */
+function interpX(d,yT,i0,i1){ const st=i1>=i0?1:-1; for(let i=i0;i!==i1;i+=st){ const a=d[i],b=d[i+st]; if(!b) break; if((a[1]-yT)*(b[1]-yT)<=0&&a[1]!==b[1]){ const t=(yT-a[1])/(b[1]-a[1]); return a[0]+t*(b[0]-a[0]); } } return NaN; }
+function analyzeCV(c,g,P){
+ const sgn=g.pol==='p'?-1:1, d=c.d.map(p=>[sgn*p[0],Math.abs(p[1])]).sort((a,b)=>a[0]-b[0]), kT=8.617333e-5*P.T, warns=[];
+ const A=(g.norm?1:g.area)*1e-8; // cm²
+ let iMin=0; d.forEach((p,i)=>{ if(p[1]<d[iMin][1]) iMin=i; });
+ let iAcc=0; for(let i=0;i<=iMin;i++) if(d[i][1]>d[iAcc][1]) iAcc=i;
+ let iInv=iMin; for(let i=iMin;i<d.length;i++) if(d[i][1]>d[iInv][1]) iInv=i;
+ const Cacc=d[iAcc][1], Cmin=d[iMin][1], Cinv=d[iInv][1];
+ if(iMin===0) warns.push('找不到累積側(請確認 NMOS/PMOS)');
+ const sat=iAcc<=1&&d.length>4?d[0][1]/d[3][1]:1; if(sat>1.01) warns.push('累積側未飽和');
+ const hasInv=Cinv/Cacc>0.5&&iInv>iMin;
+ const vHa=interpX(d,(Cacc+Cmin)/2,iAcc,iMin), vHi=hasInv?interpX(d,(Cinv+Cmin)/2,iMin,iInv):NaN;
+ const dC=d.map((p,i)=>{ const a=d[Math.max(0,i-1)], b=d[Math.min(d.length-1,i+1)]; return (b[1]-a[1])/(b[0]-a[0]||1); });
+ let Vt=NaN; if(hasInv){ let k=iMin; for(let i=iMin;i<=iInv;i++) if(dC[i]>dC[k]) k=i; Vt=d[k][0]; if(k>0&&k<d.length-1){ const y0=dC[k-1],y1=dC[k],y2=dC[k+1],den=y0-2*y1+y2; if(den<0) Vt=d[k][0]+0.5*(y0-y2)/den*(d[k+1][0]-d[k][0]); } }
+ let CET=NaN, N=NaN, VFB=NaN, win=[], ratio=NaN;
+ if(isFinite(A)&&A>0){
+  CET=eOx*A/Cacc*1e8; // Å
+  const CoxA=Cacc/A; N=1e17;
+  for(let it=0;it<10;it++){ const LD=Math.sqrt(eSi*kT/(q*N)), Cfb=A/(1/CoxA+LD/eSi); VFB=interpX(d,Cfb,iAcc,iMin); win=[];
+   for(let i=Math.max(1,iAcc);i<iMin;i++){ const C=d[i][1]; if(!(C<=Cfb)) continue; const Wd=eSi*A*(1/C-1/Cacc); if(Wd<P.kLD*LD) continue;
+    const dy=(1/d[i+1][1]**2-1/d[i-1][1]**2)/(d[i+1][0]-d[i-1][0]); if(dy<=0) continue; win.push({V:d[i][0],N:2/(q*eSi*A*A*dy)}); }
+   const Nn=median(win.map(w=>w.N)); if(!isFinite(Nn)) break; if(Math.abs(Nn/N-1)<1e-4){ N=Nn; break; } N=Nn; }
+  if(win.length<3){ warns.push('空乏區點數不足,N 不可靠'); }
+  if(isFinite(N)&&hasInv&&isFinite(VFB)){ const phi=kT*Math.log(N/NI), gam=Math.sqrt(2*q*eSi*N)/CoxA; ratio=(Vt-VFB)/(2*phi+gam*Math.sqrt(2*phi)); if(ratio>1.4) warns.push('自洽檢查失敗:V_FB / N 不可靠'); }
+ }
+ if(hasInv&&Cinv>Cacc*1.02) warns.push('反轉側 C 大於累積側,請確認型態');
+ return {sgn,d,dC,Cacc,Cmin,Cinv,CmR:Cmin/Cacc,ciR:hasInv?Cinv/Cacc:NaN,vmin:sgn*d[iMin][0],vHa:sgn*vHa,vHi:sgn*vHi,Vt:sgn*Vt,CET,N:win.length>=3?N:NaN,VFB:sgn*VFB,ratio,warns,hasInv,A};
+}
+let C_LAST={};
+function renderCV(){
+ const P={T:+$('cT').value||300,kLD:+$('cK').value||3}, gs=grpsOf('cv').filter(g=>g.show), gkeys=gs.map(g=>g.key), mode=$('cCol').value, yN=$('cY').value==='n';
+ const cs=CURVES.filter(c=>c.ct==='cv'&&gkeys.includes(c.g)); cs.forEach(c=>c.r=analyzeCV(c,GRP.get(c.g),P));
+ const use=cs.filter(c=>c.use), legend=legendFor(use,mode,gkeys);
+ const unitC=gs.length&&gs.every(g=>g.norm)?'C (F/µm²)':'C (F)';
+ C_LAST.c1=chart('cC1',{title:'C – V',xl:'V (V)',yl:yN?'C / Cacc':unitC,series:use.map(c=>({color:colorFor(c,mode,gkeys),dash:dashFor(c,mode,gkeys),pts:c.d.map(p=>[p[0],Math.abs(p[1])/(yN?c.r.Cacc:1)]),tip:`${c.item} ${c.site}`})),legend});
+ C_LAST.c2=chart('cC2',{title:'1 / C² – V(空乏區斜率 → 摻雜)',xl:'V (V)',yl:'1/C² (1/F²)',series:use.map(c=>({color:colorFor(c,mode,gkeys),dash:dashFor(c,mode,gkeys),pts:c.d.map(p=>[p[0],1/(p[1]*p[1])]),tip:`${c.item} ${c.site}`})),legend});
+ const byG=new Map(); cs.forEach(c=>{ if(!byG.has(c.g)) byG.set(c.g,[]); byG.get(c.g).push(c); });
+ $('cRes').innerHTML=`<table><tr><th class="l">${useHead(cs)}</th><th class="l">Item</th><th class="l">Site</th><th>型</th><th>C<sub>acc</sub></th><th>CET (Å)</th><th>C<sub>min</sub>/C<sub>acc</sub></th><th>V@C<sub>min</sub></th><th>V½ 累積側</th><th>V½ 反轉側</th><th>Vt(CV)</th><th>C<sub>inv</sub>/C<sub>acc</sub></th><th>V<sub>FB</sub></th><th>N<sub>well</sub> (cm⁻³)</th><th>自洽</th><th class="l">備註</th></tr>`+
+  cs.map(c=>{ const r=c.r; return `<tr style="${c.use?'':'opacity:.45'}"><td><input type="checkbox" data-cu="${c.id}" ${c.use?'checked':''}></td><td class="l"><span class="sw" style="background:${colorFor(c,mode,gkeys)}"></span>${esc(c.item)}</td><td class="l">${esc(c.site)}</td><td>${GRP.get(c.g).pol.toUpperCase()}</td><td>${fe(r.Cacc,4)}</td><td>${f2(r.CET,1)}</td><td>${f2(r.CmR)}</td><td>${f2(r.vmin,2)}</td><td>${f2(r.vHa,2)}</td><td>${f2(r.vHi,2)}</td><td>${f2(r.Vt,2)}</td><td class="${r.ciR<0.97?'warn':''}">${f2(r.ciR)}</td><td class="${r.ratio>1.4?'note':''}">${f2(r.VFB,2)}</td><td class="${r.ratio>1.4?'note':''}">${fe(r.N)}</td><td class="${r.ratio>1.4?'bad':''}">${isFinite(r.ratio)?r.ratio.toFixed(2)+'×':'—'}</td><td class="l flag">${r.warns.join(';')}</td></tr>`; }).join('')+'</table>';
+ const K=[['Cacc','C<sub>acc</sub>',v=>fe(v,4)],['CET','CET Å',v=>f2(v,1)],['CmR','C<sub>min</sub>/C<sub>acc</sub>',f2],['vHa','V½ 累積',v=>f2(v,2)],['vHi','V½ 反轉',v=>f2(v,2)],['Vt','Vt(CV)',v=>f2(v,2)],['ciR','C<sub>inv</sub>/C<sub>acc</sub>',f2],['N','N<sub>well</sub>',fe]];
+ $('cSum').innerHTML=`<table><tr><th class="l">Item</th><th>N</th>${K.map(k=>`<th>${k[1]}</th>`).join('')}<th>CET σ</th></tr>`+[...byG.entries()].map(([k,a])=>{ const u=a.filter(c=>c.use);
+  return `<tr><td class="l"><b>${esc(GRP.get(k).item)}</b></td><td>${u.length}</td>${K.map(([kk,_,f])=>`<td>${f(median(u.map(c=>c.r[kk])))}</td>`).join('')}<td>${f2(sd(u.map(c=>c.r.CET)),2)}</td></tr>`; }).join('')+'</table>'+(gs.some(g=>!g.norm&&!isFinite(g.area))?'<div class="note" style="color:#b54708">有元件未填面積,CET / N<sub>well</sub> 不計算。</div>':'');
+ const w=[]; const bad=cs.filter(c=>c.use&&c.r.ratio>1.4); if(bad.length) w.push(`${[...new Set(bad.map(c=>c.item))].map(esc).join('、')}:自洽檢查失敗(Vt − V<sub>FB</sub> 遠大於均勻摻雜理論值),V<sub>FB</sub> 與 N<sub>well</sub> 只能參考。常見原因是累積側響應不足(body 接觸電阻、頻率),或量到的是 Cgg(含 S/D overlap)而非單純 MOS 電容。`);
+ const pd=gs.filter(g=>{ const v=median(cs.filter(c=>c.g===g.key&&c.use).map(c=>c.r.ciR)); return v<0.97; }); if(pd.length) w.push(`${pd.map(g=>esc(g.item)).join('、')}:C<sub>inv</sub>/C<sub>acc</sub> &lt; 0.97,可能有 poly depletion 或反轉側掃描未飽和。`);
+ $('cWarn').hidden=!w.length; $('cWarn').innerHTML=w.join('<br>');
+}
+$('cRes').addEventListener('change',e=>{ const id=e.target.dataset.cu; if(id===undefined) return; CURVES[+id].use=e.target.checked; render(); });
+['cY','cCol','cT','cK'].forEach(id=>$(id).addEventListener('input',render));
+$('cDl1').onclick=()=>svgToPng(C_LAST.c1&&C_LAST.c1.svg,'CV.png'); $('cDl2').onclick=()=>svgToPng(C_LAST.c2&&C_LAST.c2.svg,'CV_invC2.png');
+$('cExp').onclick=()=>{ const cs=CURVES.filter(c=>c.ct==='cv'&&c.r&&GRP.get(c.g).show); dlCSV([['item','site','lot','pol','use','Cacc','CET_A','Cmin_Cacc','V_Cmin','Vhalf_acc','Vhalf_inv','Vt_CV','Cinv_Cacc','VFB','N_well','selfcheck_ratio','warns'],...cs.map(c=>{ const r=c.r; return [c.item,c.site,c.lot,GRP.get(c.g).pol,c.use?1:0,r.Cacc,r.CET,r.CmR,r.vmin,r.vHa,r.vHi,r.Vt,r.ciR,r.VFB,r.N,r.ratio,r.warns.join(';')]; })],'CV_results.csv'); };
+
+/* ---------- 主流程 ---------- */
+const PGH={idvg:['Id–Vg','萃取 Vt、SS、gm、Ion / Ioff;同一元件不同基極偏壓會自動配對算 body effect。'],
+ idvd:['Id–Vd','崩潰 / punch-through 電壓與指定電壓下的漏電流;點右側 die map 挑選曲線。'],
+ cv:['C–V','由 C–V 與 1/C² 求 CET、V<sub>FB</sub>、Vt(CV) 與 well 摻雜濃度。'],
+ vbd:['崩潰電壓','Id–Vd 曲線的崩潰電壓分布:統計表、箱形圖、常態機率圖與 Wafer map。判定電流與 Id–Vd 頁同步。'],
+ leak:['漏電流','指定電壓下的 |I| 分布(log 統計):統計表、箱形圖、常態機率圖與 Wafer map。'],
+ help:['說明','支援的檔案格式、萃取方法與各項設定。']};
+function render(){
+ $('pgT').innerHTML=PGH[TAB][0]; $('pgD').innerHTML=PGH[TAB][1];
+ const empty=!CURVES.length&&TAB!=='help'; $('empty').hidden=!empty;
+ if(empty){ ['idvg','idvd','vbd','leak','cv','help'].forEach(t=>$('t-'+t).hidden=true); $('grpCard').hidden=true; document.querySelectorAll('.pgact').forEach(e=>e.hidden=true); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB)); return; }
+ ['idvg','idvd','vbd','leak','cv','help'].forEach(t=>$('t-'+t).hidden=t!==TAB);
+ document.querySelectorAll('.pgact').forEach(e=>e.hidden=empty||e.dataset.tab!==TAB);
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+ if(TAB==='help'){ $('grpCard').hidden=true; return; }
+ renderGrp();
+ if(TAB==='idvg') renderIdVg(); else if(TAB==='idvd') renderIdVd(); else if(TAB==='vbd') renderMetric('bd'); else if(TAB==='leak') renderMetric('lk'); else renderCV();
+ renderSel(TAB); document.querySelectorAll('[data-ua][data-ind]').forEach(i=>i.indeterminate=true);
+}
+function status(){ const n={idvg:0,idvd:0,cv:0}; CURVES.forEach(c=>{ if(n[c.ct]!==undefined) n[c.ct]++; });
+ $('st').textContent=CURVES.length?`已載入 ${FILES.length} 個檔案、${CURVES.length} 條曲線`:'尚未載入資料';
+ document.querySelectorAll('#tabs .cnt').forEach(e=>e.textContent=n[e.dataset.c]||''); $('fileList').innerHTML=FILES.map(f=>`<span title="${esc(f.name||f)}">${esc(f.name||f)}</span>`).join('');
+ document.querySelectorAll('#tabs button').forEach(b=>{ const t=ctOf(b.dataset.t); if(n[t]!==undefined) b.style.opacity=n[t]?1:.45; }); }
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; TAB=b.dataset.t; render(); });
+$('bLoad').onclick=()=>$('file').click();
+$('bMemReset').onclick=()=>{ if(!confirm('要清除這個瀏覽器記住的所有設定嗎?(元件 W/L、正規化、item 顏色、座標軸範圍、規格界限、PPT 開關…)\n清除後頁面會重新整理,已載入的資料也會清掉。')) return;
+ try{ Object.keys(localStorage).filter(k=>k.startsWith('ivcv_')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); };
+async function loadList(files){ let bad=[]; for(const f of files){ const t=await f.text(); if(!addFile(f.name,t)) bad.push(f.name); } status(); if(bad.length) alert('讀不到曲線:'+bad.join('、'));
+ if(!CURVES.some(c=>c.ct===ctOf(TAB))){ const t=['idvg','idvd','cv'].find(t=>CURVES.some(c=>c.ct===t)); if(t) TAB=t; } render(); }
+$('file').addEventListener('change',e=>{ loadList([...e.target.files]); e.target.value=''; });
+$('bClear').onclick=()=>{ CURVES=[]; GRP=new Map(); FILES=[]; UNDO=[]; showUndo(); status(); render(); };
+const dz=document.body; dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); }); dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); loadList([...e.dataTransfer.files]); });
+
+const EMBED=[];
+$('pptOn').checked=PPT.on; pptApplyPalette();
+$('pptOn').addEventListener('change',e=>{ PPT.on=e.target.checked; try{ localStorage.setItem('ivcv_ppt',PPT.on?'1':'0'); }catch(x){} pptApplyPalette(); render(); });
+try{ if(localStorage.getItem('ivcv_grpfold')==='0') $('grpCard').open=false; }catch(e){}
+$('grpCard').addEventListener('toggle',()=>{ try{ localStorage.setItem('ivcv_grpfold',$('grpCard').open?'1':'0'); }catch(e){} });
+EMBED.forEach(f=>addFile(f.name,f.text)); status(); render();
+</script>
+</body>
+</html>
